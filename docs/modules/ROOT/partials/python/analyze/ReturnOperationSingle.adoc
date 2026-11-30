@@ -30,14 +30,14 @@ Gets the selector that determines how the operation selects the row.
 
 [source,python]
 ----
-variables() -> Iterator['Variable']
+variables() -> Iterator[Variable]
 ----
 
 Gets the variables in the returned row.
 
 [caption=""]
 .Returns
-`Iterator['Variable']`
+`Iterator[Variable]`
 
 // end::methods[]
 

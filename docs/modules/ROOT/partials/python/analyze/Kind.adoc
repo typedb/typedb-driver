@@ -18,14 +18,14 @@ Represents a kind constraint: &lt;kind&gt; &lt;type&gt;
 
 [source,python]
 ----
-kind() -> typedb.common.enums.Kind
+kind() -> Kind
 ----
 
 
 
 [caption=""]
 .Returns
-`typedb.common.enums.Kind`
+`Kind`
 
 [#_Kind_type_]
 ==== method ``type``

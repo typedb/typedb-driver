@@ -19,15 +19,14 @@ from __future__ import annotations
 
 import enum
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Dict, List, Optional, Tuple, Union, Callable
+from typing import Dict, List, Optional, Tuple, Union, Callable
 
-if TYPE_CHECKING:
-    from typedb.api.answer.query_answer import QueryAnswer
-    from typedb.api.concept.concept import Concept
-    from typedb.api.concept.given_rows import GivenRows
-    from typedb.api.connection.transaction_options import TransactionOptions
-    from typedb.api.connection.query_options import QueryOptions
-    from typedb.common import Promise
+from typedb.api.answer.query_answer import QueryAnswer
+from typedb.api.concept.concept import Concept
+from typedb.api.concept.given_rows import GivenRows
+from typedb.api.connection.transaction_options import TransactionOptions
+from typedb.api.connection.query_options import QueryOptions
+from typedb.common.promise import Promise
 
 
 class TransactionType(enum.Enum):

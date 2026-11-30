@@ -20,6 +20,8 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Union
 
+import typedb.api.concept.concept
+
 from typedb.api.answer.concept_document_iterator import *  # noqa # pylint: disable=unused-import
 from typedb.api.answer.concept_row import *  # noqa # pylint: disable=unused-import
 from typedb.api.answer.concept_row_iterator import *  # noqa # pylint: disable=unused-import
@@ -100,6 +102,7 @@ class TypeDB:
 
             :raises TypeDBDriverException: if the object's type is not supported.
             """
+            from typedb.concept.value.value import _Value
             return _Value.try_convert_to_value(value)
 
         @staticmethod

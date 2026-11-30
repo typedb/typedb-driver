@@ -18,10 +18,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Iterator
-
-if TYPE_CHECKING:
-    pass
+from typing import Iterator
 
 
 class Variable(ABC):

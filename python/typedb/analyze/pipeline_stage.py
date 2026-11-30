@@ -19,7 +19,7 @@
 from __future__ import annotations
 
 from abc import ABC
-from typing import TYPE_CHECKING, Iterator
+from typing import Iterator
 
 from typedb.common.iterator_wrapper import IteratorWrapper
 from typedb.common.native_wrapper import NativeWrapper
@@ -65,10 +65,9 @@ from typedb.native_driver_wrapper import (
     variable_iterator_next,
 )
 
-if TYPE_CHECKING:
-    from typedb.api.analyze.conjunction_id import ConjunctionID
-    from typedb.api.analyze.reducer import Reducer
-    from typedb.api.analyze.variable import Variable
+from typedb.api.analyze.conjunction_id import ConjunctionID
+from typedb.api.analyze.reducer import Reducer
+from typedb.api.analyze.variable import Variable
 
 
 class _PipelineStage(PipelineStage, NativeWrapper[NativePipelineStage], ABC):

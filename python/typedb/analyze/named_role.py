@@ -17,8 +17,6 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from typedb.api.analyze.named_role import NamedRole
 from typedb.analyze.variable import _Variable
 from typedb.common.exception import TypeDBDriverException, ILLEGAL_STATE
@@ -32,8 +30,7 @@ from typedb.native_driver_wrapper import (
     named_role_as_u32,
 )
 
-if TYPE_CHECKING:
-    from typedb.api.analyze.variable import Variable
+from typedb.api.analyze.variable import Variable
 
 
 class _NamedRole(NamedRole, NativeWrapper[NativeNamedRole]):

@@ -14,7 +14,7 @@ Factory class to instantiate new ``Value`` concepts and build ``GivenRows`` for 
 
 [source,python]
 ----
-static given_rows(variables: List[str], rows: List[List[typedb.api.concept.concept.Concept | None]]) -> GivenRows
+static given_rows(variables: List[str], rows: List[List[Concept | None]]) -> GivenRows
 ----
 
 Constructs a ``GivenRows`` instance for use as inputs to queries.
@@ -28,7 +28,7 @@ Constructs a ``GivenRows`` instance for use as inputs to queries.
 
 [source,python]
 ----
-static given_rows_from_map(rows: List[Dict[str, typedb.api.concept.concept.Concept | Any]]) -> GivenRows
+static given_rows_from_map(rows: List[Dict[str, Concept | Any]]) -> GivenRows
 ----
 
 Constructs a ``GivenRows`` instance from dict-based rows for use as inputs to queries.

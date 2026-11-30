@@ -17,7 +17,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional
+from typing import Optional
 
 from typedb.api.user.user_manager import UserManager
 from typedb.common.exception import TypeDBDriverException
@@ -27,9 +27,8 @@ from typedb.native_driver_wrapper import users_contains, users_create, users_all
     users_get_current, user_iterator_next, TypeDBDriverExceptionNative
 from typedb.user.user import _User
 
-if TYPE_CHECKING:
-    from typedb.api.user.user import User
-    from typedb.native_driver_wrapper import TypeDBDriver as NativeDriver
+from typedb.api.user.user import User
+from typedb.native_driver_wrapper import TypeDBDriver as NativeDriver
 
 
 class _UserManager(UserManager):

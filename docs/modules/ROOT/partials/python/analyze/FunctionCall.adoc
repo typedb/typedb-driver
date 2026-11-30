@@ -18,28 +18,28 @@ Represents a function call: let &lt;assigned&gt; = name(&lt;arguments&gt;)
 
 [source,python]
 ----
-arguments() -> Iterator['ConstraintVertex']
+arguments() -> Iterator[ConstraintVertex]
 ----
 
 
 
 [caption=""]
 .Returns
-`Iterator['ConstraintVertex']`
+`Iterator[ConstraintVertex]`
 
 [#_FunctionCall_assigned_]
 ==== method ``assigned``
 
 [source,python]
 ----
-assigned() -> Iterator['ConstraintVertex']
+assigned() -> Iterator[ConstraintVertex]
 ----
 
 
 
 [caption=""]
 .Returns
-`Iterator['ConstraintVertex']`
+`Iterator[ConstraintVertex]`
 
 [#_FunctionCall_name_]
 ==== method ``name``

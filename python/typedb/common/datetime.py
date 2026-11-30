@@ -52,7 +52,7 @@ class Datetime:
             raise ValueError(
                 "Either 'tz_name' or 'offset_seconds' should be used to set time zone info. Please, provide a single parameter.")
 
-        timezone_info = None
+        timezone_info: Optional[tzinfo] = None
         if self._offset_seconds is not None:
             timezone_info = timezone(timedelta(seconds=self._offset_seconds))
         elif self._tz_name is not None:
@@ -219,7 +219,7 @@ class Datetime:
         return self._tz_name
 
     @property
-    def offset_seconds(self) -> Optional[str]:
+    def offset_seconds(self) -> Optional[int]:
         """
         Returns the timezone offset (local minus UTC) in seconds.
         None if an IANA name is used for the initialisation instead.
@@ -276,7 +276,7 @@ class Datetime:
         return self._nanos
 
     @property
-    def tzinfo(self) -> tzinfo:
+    def tzinfo(self) -> Optional[tzinfo]:
         """Returns timezone info."""
         return self._datetime_of_seconds.tzinfo
 

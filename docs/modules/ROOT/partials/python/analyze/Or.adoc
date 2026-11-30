@@ -18,14 +18,14 @@ Represents an ‘or’ constraint: { &lt;branches[0]&gt; } or { &lt;branches[1]&
 
 [source,python]
 ----
-branches() -> Iterator['ConjunctionID']
+branches() -> Iterator[ConjunctionID]
 ----
 
 Index into Pipeline.conjunctions
 
 [caption=""]
 .Returns
-`Iterator['ConjunctionID']`
+`Iterator[ConjunctionID]`
 
 // end::methods[]
 

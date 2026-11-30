@@ -28,7 +28,7 @@ T = TypeVar("T")
 class NativeWrapper(ABC, Generic[T]):
 
     def __init__(self, native_object: T):
-        self._native_object = native_object
+        self._native_object: Any = native_object
 
     @property
     @abstractmethod

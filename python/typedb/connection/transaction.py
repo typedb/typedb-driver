@@ -17,7 +17,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional, Callable
+from typing import Optional, Callable
 
 from typedb.api.analyze.analyzed_query import AnalyzedQuery
 from typedb.api.answer.query_answer import QueryAnswer
@@ -36,22 +36,21 @@ from typedb.native_driver_wrapper import error_code, error_message, transaction_
     query_answer_promise_resolve, analyzed_query_promise_resolve, \
     Transaction as NativeTransaction, TransactionCallbackDirector, TypeDBDriverExceptionNative, void_promise_resolve
 
-if TYPE_CHECKING:
-    from typedb.api.connection.transaction import TransactionType
-    from typedb.native_driver_wrapper import Error as NativeError
+from typedb.api.connection.transaction import TransactionType
+from typedb.native_driver_wrapper import Error as NativeError, TypeDBDriver as NativeDriver
 
 
 class _Transaction(Transaction, NativeWrapper[NativeTransaction]):
 
-    def __init__(self, driver: Driver, database_name: str,
-                 transaction_type: TransactionType, options: TransactionOptions = None):
+    def __init__(self, native_driver: NativeDriver, database_name: str,
+                 transaction_type: TransactionType, options: Optional[TransactionOptions] = None):
         if not options:
             options = TransactionOptions()
         self._type = transaction_type
         self._options = options
         try:
             super().__init__(
-                transaction_new(driver.native_object, database_name, transaction_type.value, options.native_object))
+                transaction_new(native_driver, database_name, transaction_type.value, options.native_object))
         except TypeDBDriverExceptionNative as e:
             raise TypeDBDriverException.of(e) from None
 

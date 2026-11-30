@@ -32,14 +32,14 @@ block() -> ConjunctionID
 
 [source,python]
 ----
-deleted_variables() -> Iterator['Variable']
+deleted_variables() -> Iterator[Variable]
 ----
 
 The variables for which the unified concepts are to be deleted.
 
 [caption=""]
 .Returns
-`Iterator['Variable']`
+`Iterator[Variable]`
 
 // end::methods[]
 

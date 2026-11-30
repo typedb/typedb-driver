@@ -17,7 +17,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Iterator
+from typing import Iterator
 
 from typedb.api.answer.concept_row import ConceptRow
 from typedb.api.answer.concept_row_iterator import ConceptRowIterator
@@ -26,8 +26,7 @@ from typedb.concept.answer.concept_row import _ConceptRow
 from typedb.concept.answer.query_answer import _QueryAnswer
 from typedb.native_driver_wrapper import query_answer_into_rows, concept_row_iterator_next
 
-if TYPE_CHECKING:
-    from typedb.native_driver_wrapper import QueryAnswer as NativeQueryAnswer
+from typedb.native_driver_wrapper import QueryAnswer as NativeQueryAnswer
 
 
 class _ConceptRowIterator(_QueryAnswer, ConceptRowIterator):

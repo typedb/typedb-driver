@@ -15,7 +15,7 @@
 # specific language governing permissions and limitations
 # under the License.
 
-from typing import TYPE_CHECKING, Iterator, Optional
+from typing import Iterator, Optional
 
 from typedb.api.analyze.fetch import Fetch, FetchLeaf, FetchList, FetchObject
 from typedb.common.exception import TypeDBDriverException, ILLEGAL_STATE, UNEXPECTED_NATIVE_VALUE, \
@@ -30,9 +30,6 @@ from typedb.native_driver_wrapper import (
     fetch_variant, fetch_leaf_annotations, fetch_list_element, fetch_object_fields, fetch_object_get_field,
     string_iterator_next
 )
-
-if TYPE_CHECKING:
-    pass
 
 
 class _Fetch(Fetch, NativeWrapper[NativeFetch]):

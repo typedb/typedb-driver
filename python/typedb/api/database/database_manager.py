@@ -20,6 +20,8 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import List
 
+from typedb.api.database.database import Database
+
 
 class DatabaseManager(ABC):
     """

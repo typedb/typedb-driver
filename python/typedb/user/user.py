@@ -17,8 +17,6 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from typedb.api.user.user import User
 from typedb.common.exception import TypeDBDriverException, ILLEGAL_STATE
 from typedb.common.native_wrapper import NativeWrapper
@@ -26,13 +24,12 @@ from typedb.common.validation import require_non_null
 from typedb.native_driver_wrapper import user_get_name, user_update_password, user_delete, User as NativeUser, \
     TypeDBDriverExceptionNative
 
-if TYPE_CHECKING:
-    from typedb.user.user_manager import _UserManager
+from typedb.api.user.user_manager import UserManager
 
 
 class _User(User, NativeWrapper[NativeUser]):
 
-    def __init__(self, user: NativeUser, user_manager: _UserManager):
+    def __init__(self, user: NativeUser, user_manager: UserManager):
         super().__init__(user)
         self._user_manager = user_manager
 

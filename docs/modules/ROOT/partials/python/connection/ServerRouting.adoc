@@ -56,14 +56,14 @@ static native_value(server_routing: ServerRouting | None) -> ServerRouting
 
 [source,python]
 ----
-static of(native_value: ServerRouting) -> None | Auto | Direct
+static of(native_value: ServerRouting) -> ServerRouting | None
 ----
 
 
 
 [caption=""]
 .Returns
-`None | Auto | Direct`
+`ServerRouting | None`
 
 // end::methods[]
 

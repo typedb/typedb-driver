@@ -57,7 +57,7 @@ class _Server(Server, NativeWrapper[NativeServer]):
         return server_is_primary(self.native_object)
 
     @property
-    def term(self) -> int:
+    def term(self) -> Optional[int]:
         return server_get_term(self.native_object) \
             if server_has_term(self.native_object) else None
 

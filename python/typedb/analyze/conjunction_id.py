@@ -17,8 +17,6 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from typedb.common.exception import TypeDBDriverException, ILLEGAL_STATE
 from typedb.common.native_wrapper import NativeWrapper
 
@@ -29,9 +27,6 @@ from typedb.native_driver_wrapper import (
     conjunction_id_as_u32,
     conjunction_id_string_repr,
 )
-
-if TYPE_CHECKING:
-    pass
 
 
 class _ConjunctionID(ConjunctionID, NativeWrapper[NativeConjunctionID]):

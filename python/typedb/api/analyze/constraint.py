@@ -18,13 +18,12 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Iterator
+from typing import Iterator
 
-if TYPE_CHECKING:
-    from typedb.api.analyze.constraint_vertex import ConstraintVertex
-    from typedb.api.analyze.conjunction_id import ConjunctionID
-    from typedb.common.enums import Comparator, ConstraintExactness
-    import typedb
+from typedb.api.analyze.constraint_vertex import ConstraintVertex
+from typedb.api.analyze.conjunction_id import ConjunctionID
+from typedb.common.enums import Comparator, ConstraintExactness
+import typedb.common.enums
 
 
 class Constraint(ABC):

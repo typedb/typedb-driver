@@ -17,8 +17,6 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from typedb.api.analyze.constraint_vertex import ConstraintVertex
 
 from typedb.analyze.variable import _Variable
@@ -38,9 +36,10 @@ from typedb.native_driver_wrapper import (
     constraint_vertex_as_named_role,
 )
 
-if TYPE_CHECKING:
-    import typedb
-    from typedb.api.analyze import Variable
+import typedb.api.analyze.named_role
+import typedb.api.concept.type.type
+import typedb.api.concept.value.value
+from typedb.api.analyze.variable import Variable
 
 
 class _ConstraintVertex(ConstraintVertex, NativeWrapper[NativeConstraintVertex]):
@@ -67,7 +66,7 @@ class _ConstraintVertex(ConstraintVertex, NativeWrapper[NativeConstraintVertex])
         return _Variable(constraint_vertex_as_variable(self.native_object))
 
     def as_label(self) -> "typedb.api.concept.type.type.Type":
-        return concept_factory.wrap_concept(constraint_vertex_as_label(self.native_object))
+        return concept_factory.wrap_concept(constraint_vertex_as_label(self.native_object)).as_type()
 
     def as_value(self) -> "typedb.api.concept.value.value.Value":
         return concept_factory.wrap_concept(constraint_vertex_as_value(self.native_object)).as_value()

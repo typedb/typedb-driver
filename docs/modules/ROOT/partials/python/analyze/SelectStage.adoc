@@ -18,14 +18,14 @@ Represents a ‘select’ stage: select &lt;variables&gt;
 
 [source,python]
 ----
-variables() -> Iterator['Variable']
+variables() -> Iterator[Variable]
 ----
 
 
 
 [caption=""]
 .Returns
-`Iterator['Variable']`
+`Iterator[Variable]`
 
 // end::methods[]
 

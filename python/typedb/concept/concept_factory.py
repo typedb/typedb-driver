@@ -17,18 +17,27 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional
+from typing import Optional
 
+from typedb.api.concept.concept import Concept
+from typedb.api.concept.instance.attribute import Attribute
+from typedb.api.concept.instance.entity import Entity
+from typedb.api.concept.instance.instance import Instance
+from typedb.api.concept.instance.relation import Relation
+from typedb.api.concept.type.attribute_type import AttributeType
+from typedb.api.concept.type.entity_type import EntityType
+from typedb.api.concept.type.relation_type import RelationType
+from typedb.api.concept.type.type import Type
+from typedb.api.concept.value.value import Value
 from typedb.common.exception import TypeDBDriverException, UNEXPECTED_NATIVE_VALUE
 from typedb.native_driver_wrapper import \
     concept_is_entity_type, concept_is_relation_type, concept_is_attribute_type, \
     concept_is_entity, concept_is_relation, concept_is_attribute, concept_is_value, concept_is_role_type
 
-if TYPE_CHECKING:
-    from typedb.native_driver_wrapper import Concept as NativeConcept
+from typedb.native_driver_wrapper import Concept as NativeConcept
 
 
-def wrap_concept(native_concept: NativeConcept) -> _Concept:
+def wrap_concept(native_concept: NativeConcept) -> Concept:
     if concept_type := _try_type(native_concept):
         return concept_type
     elif concept_instance := _try_instance(native_concept):
@@ -43,14 +52,14 @@ def wrap_concept(native_concept: NativeConcept) -> _Concept:
         raise TypeDBDriverException(UNEXPECTED_NATIVE_VALUE)
 
 
-def wrap_instance(native_concept: NativeConcept) -> _Instance:
+def wrap_instance(native_concept: NativeConcept) -> Instance:
     if concept_instance := _try_instance(native_concept):
         return concept_instance
     else:
         raise TypeDBDriverException(UNEXPECTED_NATIVE_VALUE)
 
 
-def wrap_entity_type(native_concept: NativeConcept) -> _EntityType:
+def wrap_entity_type(native_concept: NativeConcept) -> EntityType:
     if concept_is_entity_type(native_concept):
         from typedb.concept.type.entity_type import _EntityType
         return _EntityType(native_concept)
@@ -58,7 +67,7 @@ def wrap_entity_type(native_concept: NativeConcept) -> _EntityType:
         raise TypeDBDriverException(UNEXPECTED_NATIVE_VALUE)
 
 
-def wrap_attribute_type(native_concept: NativeConcept) -> _AttributeType:
+def wrap_attribute_type(native_concept: NativeConcept) -> AttributeType:
     if concept_is_attribute_type(native_concept):
         from typedb.concept.type.attribute_type import _AttributeType
         return _AttributeType(native_concept)
@@ -66,7 +75,7 @@ def wrap_attribute_type(native_concept: NativeConcept) -> _AttributeType:
         raise TypeDBDriverException(UNEXPECTED_NATIVE_VALUE)
 
 
-def wrap_relation_type(native_concept: NativeConcept) -> _RelationType:
+def wrap_relation_type(native_concept: NativeConcept) -> RelationType:
     if concept_is_relation_type(native_concept):
         from typedb.concept.type.relation_type import _RelationType
         return _RelationType(native_concept)
@@ -74,7 +83,7 @@ def wrap_relation_type(native_concept: NativeConcept) -> _RelationType:
         raise TypeDBDriverException(UNEXPECTED_NATIVE_VALUE)
 
 
-def wrap_entity(native_concept: NativeConcept) -> _Entity:
+def wrap_entity(native_concept: NativeConcept) -> Entity:
     if concept_is_entity(native_concept):
         from typedb.concept.instance.entity import _Entity
         return _Entity(native_concept)
@@ -82,7 +91,7 @@ def wrap_entity(native_concept: NativeConcept) -> _Entity:
         raise TypeDBDriverException(UNEXPECTED_NATIVE_VALUE)
 
 
-def wrap_attribute(native_concept: NativeConcept) -> _Attribute:
+def wrap_attribute(native_concept: NativeConcept) -> Attribute:
     if concept_is_attribute(native_concept):
         from typedb.concept.instance.attribute import _Attribute
         return _Attribute(native_concept)
@@ -90,7 +99,7 @@ def wrap_attribute(native_concept: NativeConcept) -> _Attribute:
         raise TypeDBDriverException(UNEXPECTED_NATIVE_VALUE)
 
 
-def wrap_relation(native_concept: NativeConcept) -> _Relation:
+def wrap_relation(native_concept: NativeConcept) -> Relation:
     if concept_is_relation(native_concept):
         from typedb.concept.instance.relation import _Relation
         return _Relation(native_concept)
@@ -98,7 +107,7 @@ def wrap_relation(native_concept: NativeConcept) -> _Relation:
         raise TypeDBDriverException(UNEXPECTED_NATIVE_VALUE)
 
 
-def wrap_value(native_concept: NativeConcept) -> _Value:
+def wrap_value(native_concept: NativeConcept) -> Value:
     if concept_is_value(native_concept):
         from typedb.concept.value.value import _Value
         return _Value(native_concept)
@@ -106,7 +115,7 @@ def wrap_value(native_concept: NativeConcept) -> _Value:
         raise TypeDBDriverException(UNEXPECTED_NATIVE_VALUE)
 
 
-def _try_type(native_concept: NativeConcept) -> Optional[_Type]:
+def _try_type(native_concept: NativeConcept) -> Optional[Type]:
     if concept_is_entity_type(native_concept):
         from typedb.concept.type.entity_type import _EntityType
         return _EntityType(native_concept)
@@ -123,7 +132,7 @@ def _try_type(native_concept: NativeConcept) -> Optional[_Type]:
         return None
 
 
-def _try_instance(native_concept: NativeConcept) -> Optional[_Instance]:
+def _try_instance(native_concept: NativeConcept) -> Optional[Instance]:
     if concept_is_entity(native_concept):
         from typedb.concept.instance.entity import _Entity
         return _Entity(native_concept)

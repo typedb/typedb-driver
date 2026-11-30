@@ -15,6 +15,8 @@
 # specific language governing permissions and limitations
 # under the License.
 
+from typing import cast
+
 from typedb.api.concept.given_rows import GivenRows
 from typedb.common.exception import TypeDBDriverException, ILLEGAL_STATE
 from typedb.common.native_wrapper import NativeWrapper
@@ -58,6 +60,7 @@ class _GivenRows(GivenRows, NativeWrapper[NativeGivenRows]):
     @staticmethod
     def of_map(rows) -> GivenRows:
         from typedb.api.concept.concept import Concept
+        from typedb.concept.concept import _Concept
         from typedb.concept.value.value import _Value
         all_variables: set = set()
         for row in rows:
@@ -76,7 +79,8 @@ class _GivenRows(GivenRows, NativeWrapper[NativeGivenRows]):
                     given_rows_builder_set_variable_to_empty(rows_builder, variable)
                 else:
                     concept = val if isinstance(val, Concept) else _Value.try_convert_to_value(val)
-                    given_rows_builder_set_variable_to_concept(rows_builder, variable, concept._native_object)
+                    given_rows_builder_set_variable_to_concept(rows_builder, variable,
+                                                               cast(_Concept, concept)._native_object)
             given_rows_builder_commit_row(rows_builder)
         rows_builder.thisown = 0
         return _GivenRows(given_rows_builder_finish(rows_builder))

@@ -17,7 +17,7 @@
 
 from __future__ import annotations
 
-from typing import Iterator, Optional, TYPE_CHECKING
+from typing import Iterator, Optional
 
 from typedb.api.answer.concept_row import ConceptRow
 from typedb.api.answer.query_type import QueryType
@@ -37,10 +37,9 @@ from typedb.native_driver_wrapper import (
     TypeDBDriverExceptionNative
 )
 
-if TYPE_CHECKING:
-    from typedb.api.concept.concept import Concept
-    from typedb.api.analyze.conjunction_id import ConjunctionID
-    from typedb.api.analyze.pipeline import Pipeline
+from typedb.api.concept.concept import Concept
+from typedb.api.analyze.conjunction_id import ConjunctionID
+from typedb.api.analyze.pipeline import Pipeline
 
 
 class _ConceptRow(ConceptRow, NativeWrapper[NativeConceptRow]):

@@ -14,14 +14,14 @@ Representation of a reducer used either in a PipelineStage::Reduce or in a funct
 
 [source,python]
 ----
-arguments() -> Iterator['Variable']
+arguments() -> Iterator[Variable]
 ----
 
 The arguments to the reducer.
 
 [caption=""]
 .Returns
-`Iterator['Variable']`
+`Iterator[Variable]`
 
 [#_Reducer_name_]
 ==== method ``name``

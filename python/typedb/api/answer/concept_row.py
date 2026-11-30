@@ -18,13 +18,12 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Iterator, Optional, TYPE_CHECKING
+from typing import Iterator, Optional
 
-if TYPE_CHECKING:
-    from typedb.api.concept.concept import Concept
-    from typedb.api.analyze.conjunction_id import ConjunctionID
-    from typedb.api.analyze.pipeline import Pipeline
-    from typedb.api.answer.query_type import QueryType
+from typedb.api.concept.concept import Concept
+from typedb.api.analyze.conjunction_id import ConjunctionID
+from typedb.api.analyze.pipeline import Pipeline
+from typedb.api.answer.query_type import QueryType
 
 
 class ConceptRow(ABC):

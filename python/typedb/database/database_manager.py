@@ -17,8 +17,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
+from typedb.api.database.database import Database
 from typedb.api.database.database_manager import DatabaseManager
 from typedb.common.exception import TypeDBDriverException
 from typedb.common.iterator_wrapper import IteratorWrapper
@@ -27,8 +26,7 @@ from typedb.database.database import _Database
 from typedb.native_driver_wrapper import databases_all, databases_contains, databases_create, databases_get, \
     databases_import_from_file, database_iterator_next, TypeDBDriverExceptionNative
 
-if TYPE_CHECKING:
-    from typedb.native_driver_wrapper import TypeDBDriver as NativeDriver
+from typedb.native_driver_wrapper import TypeDBDriver as NativeDriver
 
 
 class _DatabaseManager(DatabaseManager):
@@ -36,7 +34,7 @@ class _DatabaseManager(DatabaseManager):
     def __init__(self, native_driver: NativeDriver):
         self.native_driver = native_driver
 
-    def all(self) -> list[_Database]:
+    def all(self) -> list[Database]:
         try:
             databases = databases_all(self.native_driver)
             return list(map(_Database, IteratorWrapper(databases, database_iterator_next)))

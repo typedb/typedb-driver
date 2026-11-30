@@ -17,13 +17,10 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from typedb.api.answer.ok_query_answer import OkQueryAnswer
 from typedb.concept.answer.query_answer import _QueryAnswer
 
-if TYPE_CHECKING:
-    from typedb.native_driver_wrapper import QueryAnswer as NativeQueryAnswer
+from typedb.native_driver_wrapper import QueryAnswer as NativeQueryAnswer
 
 
 class _OkQueryAnswer(_QueryAnswer, OkQueryAnswer):

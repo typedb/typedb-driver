@@ -15,7 +15,7 @@
 # specific language governing permissions and limitations
 # under the License.
 
-from typing import TYPE_CHECKING, Iterator, Optional
+from typing import Iterator, Optional
 
 from typedb.api.analyze.analyzed_query import AnalyzedQuery
 from typedb.common.exception import TypeDBDriverException, ILLEGAL_STATE, NULL_NATIVE_OBJECT
@@ -31,11 +31,10 @@ from typedb.native_driver_wrapper import AnalyzedQuery as NativeAnalyzedQuery, \
     analyzed_preamble, analyzed_query_pipeline, analyzed_fetch, analyzed_given, \
     function_iterator_next
 
-if TYPE_CHECKING:
-    from typedb.api.analyze.pipeline import Pipeline
-    from typedb.api.analyze.function import Function
-    from typedb.api.analyze.fetch import Fetch
-    from typedb.api.analyze.given import Given
+from typedb.api.analyze.pipeline import Pipeline
+from typedb.api.analyze.function import Function
+from typedb.api.analyze.fetch import Fetch
+from typedb.api.analyze.given import Given
 
 
 class _AnalyzedQuery(AnalyzedQuery, NativeWrapper[NativeAnalyzedQuery]):

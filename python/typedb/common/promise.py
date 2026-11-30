@@ -25,7 +25,7 @@ U = TypeVar('U')
 
 
 class Promise(Generic[T]):
-    """
+    r"""
     A ``Promise`` represents an asynchronous network operation.
 
     The request it represents is performed immediately. The response is only retrieved

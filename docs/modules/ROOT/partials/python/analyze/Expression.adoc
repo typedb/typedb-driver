@@ -18,14 +18,14 @@ Represents an expression: let &lt;assigned&gt; = &lt;expression&gt;
 
 [source,python]
 ----
-arguments() -> Iterator['ConstraintVertex']
+arguments() -> Iterator[ConstraintVertex]
 ----
 
 
 
 [caption=""]
 .Returns
-`Iterator['ConstraintVertex']`
+`Iterator[ConstraintVertex]`
 
 [#_Expression_assigned_]
 ==== method ``assigned``

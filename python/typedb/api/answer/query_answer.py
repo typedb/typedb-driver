@@ -20,10 +20,13 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
+from typedb.api.answer.query_type import QueryType
 from typedb.common.exception import TypeDBDriverException, INVALID_QUERY_ANSWER_CASTING
 
 if TYPE_CHECKING:
-    from typedb.api.answer.query_type import QueryType
+    from typedb.api.answer.concept_document_iterator import ConceptDocumentIterator
+    from typedb.api.answer.concept_row_iterator import ConceptRowIterator
+    from typedb.api.answer.ok_query_answer import OkQueryAnswer
 
 
 class QueryAnswer(ABC):

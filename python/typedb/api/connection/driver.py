@@ -18,16 +18,15 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Optional, Set, Mapping
+from typing import Optional, Set, Mapping
 
-if TYPE_CHECKING:
-    from typedb.api.connection.server_routing import ServerRouting
-    from typedb.api.database.database_manager import DatabaseManager
-    from typedb.api.connection.transaction_options import TransactionOptions
-    from typedb.api.connection.transaction import Transaction, TransactionType
-    from typedb.api.user.user_manager import UserManager
-    from typedb.api.server.server import Server
-    from typedb.api.server.server_version import ServerVersion
+from typedb.api.connection.server_routing import ServerRouting
+from typedb.api.database.database_manager import DatabaseManager
+from typedb.api.connection.transaction_options import TransactionOptions
+from typedb.api.connection.transaction import Transaction, TransactionType
+from typedb.api.user.user_manager import UserManager
+from typedb.api.server.server import Server
+from typedb.api.server.server_version import ServerVersion
 
 
 class Driver(ABC):

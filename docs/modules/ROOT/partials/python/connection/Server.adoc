@@ -18,7 +18,7 @@ The metadata and state of an individual server of a driver connection.
 a| `address` a| `str` a| Returns the address this server is hosted at.
 a| `id` a| `int` a| Returns the id of this server.
 a| `role` a| `ReplicationRole \| None` a| Returns whether this is the primary server of the cluster or any of the supporting roles.
-a| `term` a| `int` a| Returns the cluster protocol ‘term’ of this server.
+a| `term` a| `int \| None` a| Returns the cluster protocol ‘term’ of this server.
 |===
 // end::properties[]
 

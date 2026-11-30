@@ -18,11 +18,10 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Iterator, Optional
+from typing import Iterator, Optional
 
-if TYPE_CHECKING:
-    from typedb.api.analyze.variable import Variable
-    from typedb.api.analyze.variable_annotations import VariableAnnotations
+from typedb.api.analyze.variable import Variable
+from typedb.api.analyze.variable_annotations import VariableAnnotations
 
 
 class Given(ABC):

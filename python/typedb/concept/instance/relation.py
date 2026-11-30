@@ -17,21 +17,17 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from typedb.api.concept.instance.relation import Relation
+from typedb.api.concept.type.relation_type import RelationType
 from typedb.common.exception import TypeDBDriverException, NULL_CONCEPT_PROPERTY
 from typedb.concept.concept_factory import wrap_relation_type
 from typedb.concept.instance.instance import _Instance
 from typedb.native_driver_wrapper import relation_get_type
 
-if TYPE_CHECKING:
-    from typedb.concept.type.relation_type import _RelationType
-
 
 class _Relation(Relation, _Instance):
 
-    def get_type(self) -> _RelationType:
+    def get_type(self) -> RelationType:
         return wrap_relation_type(relation_get_type(self.native_object))
 
     def get_iid(self) -> str:
