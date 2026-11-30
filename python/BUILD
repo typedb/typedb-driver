@@ -93,6 +93,7 @@ checkstyle_test(
         ".gitignore",
         "BUILD",
         "WORKSPACE",
+        "mypy.ini",
         "requirements*.txt",
         "typedb/**/*",
     ], allow_empty = True),
