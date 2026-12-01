@@ -104,7 +104,7 @@ class _Driver(Driver, NativeWrapper[NativeDriver]):
                     options: Optional[TransactionOptions] = None) -> Transaction:
         require_non_null(database_name, "database_name")
         require_non_null(transaction_type, "transaction_type")
-        return _Transaction(self.native_object, database_name, transaction_type,
+        return _Transaction(self._native_driver, database_name, transaction_type,
                             options if options else TransactionOptions())
 
     def servers(self, server_routing: Optional[ServerRouting] = None) -> set[Server]:
