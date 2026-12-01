@@ -18,7 +18,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, TypeVar, cast
 
 from typedb.common.exception import TypeDBDriverException
 
@@ -28,7 +28,7 @@ T = TypeVar("T")
 class NativeWrapper(ABC, Generic[T]):
 
     def __init__(self, native_object: T):
-        self._native_object: Any = native_object
+        self._native_object = native_object
 
     @property
     @abstractmethod
@@ -36,7 +36,7 @@ class NativeWrapper(ABC, Generic[T]):
         pass
 
     @property
-    def native_object(self) -> Any:
-        if not self._native_object.thisown:
+    def native_object(self) -> T:
+        if not cast(Any, self._native_object).thisown:
             raise self._native_object_not_owned_exception
         return self._native_object

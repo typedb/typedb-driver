@@ -41,7 +41,7 @@ def require_positive(value, field_name):
     """
     require_non_null(value, field_name)
     if value < 1:
-        raise TypeDBDriverException(POSITIVE_VALUE_REQUIRED, field_name, value)
+        raise TypeDBDriverException(POSITIVE_VALUE_REQUIRED, (field_name, value))
 
 
 def require_non_negative(value, field_name):
@@ -54,4 +54,4 @@ def require_non_negative(value, field_name):
     """
     require_non_null(value, field_name)
     if value < 0:
-        raise TypeDBDriverException(NON_NEGATIVE_VALUE_REQUIRED, field_name, value)
+        raise TypeDBDriverException(NON_NEGATIVE_VALUE_REQUIRED, (field_name, value))
