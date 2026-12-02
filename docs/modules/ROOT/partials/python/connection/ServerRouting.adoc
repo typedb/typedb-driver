@@ -42,14 +42,14 @@ is_direct() -> bool
 
 [source,python]
 ----
-static native_value(server_routing: ServerRouting | None) -> ServerRouting
+static native_value(server_routing: ServerRouting | None) -> ServerRouting | None
 ----
 
 
 
 [caption=""]
 .Returns
-`ServerRouting`
+`ServerRouting | None`
 
 [#_ServerRouting_of_]
 ==== method ``of``

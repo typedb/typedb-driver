@@ -95,8 +95,8 @@ class _Driver(Driver, NativeWrapper[NativeDriver]):
 
     def server_version(self, server_routing: Optional[ServerRouting] = None) -> ServerVersion:
         try:
-            server_routing = ServerRouting.native_value(server_routing)
-            return ServerVersion(driver_server_version(self._native_driver, server_routing))
+            native_routing = ServerRouting.native_value(server_routing)
+            return ServerVersion(driver_server_version(self._native_driver, native_routing))
         except TypeDBDriverExceptionNative as e:
             raise TypeDBDriverException.of(e) from None
 
@@ -109,16 +109,16 @@ class _Driver(Driver, NativeWrapper[NativeDriver]):
 
     def servers(self, server_routing: Optional[ServerRouting] = None) -> set[Server]:
         try:
-            server_routing = ServerRouting.native_value(server_routing)
-            server_iter = IteratorWrapper(driver_servers(self._native_driver, server_routing),
+            native_routing = ServerRouting.native_value(server_routing)
+            server_iter = IteratorWrapper(driver_servers(self._native_driver, native_routing),
                                           server_iterator_next)
             return set(_Server(server) for server in server_iter)
         except TypeDBDriverExceptionNative as e:
             raise TypeDBDriverException.of(e) from None
 
     def primary_server(self, server_routing: Optional[ServerRouting] = None) -> Optional[Server]:
-        server_routing = ServerRouting.native_value(server_routing)
-        if res := driver_primary_server(self._native_driver, server_routing):
+        native_routing = ServerRouting.native_value(server_routing)
+        if res := driver_primary_server(self._native_driver, native_routing):
             return _Server(res)
         return None
 

@@ -49,7 +49,7 @@ class ServerRouting(NativeWrapper[NativeServerRouting], ABC):
             raise TypeDBDriverException(UNEXPECTED_NATIVE_VALUE)
 
     @staticmethod
-    def native_value(server_routing: Optional["ServerRouting"]) -> NativeServerRouting:
+    def native_value(server_routing: Optional["ServerRouting"]) -> Optional[NativeServerRouting]:
         return None if server_routing is None else server_routing.native_object
 
     def is_auto(self) -> bool:
