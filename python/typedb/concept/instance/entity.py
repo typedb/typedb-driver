@@ -17,21 +17,17 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from typedb.api.concept.instance.entity import Entity
+from typedb.api.concept.type.entity_type import EntityType
 from typedb.common.exception import TypeDBDriverException, NULL_CONCEPT_PROPERTY
 from typedb.concept.concept_factory import wrap_entity_type
 from typedb.concept.instance.instance import _Instance
 from typedb.native_driver_wrapper import entity_get_type
 
-if TYPE_CHECKING:
-    from typedb.concept.type.entity_type import _EntityType
-
 
 class _Entity(Entity, _Instance):
 
-    def get_type(self) -> _EntityType:
+    def get_type(self) -> EntityType:
         return wrap_entity_type(entity_get_type(self.native_object))
 
     def get_iid(self) -> str:

@@ -44,11 +44,11 @@ class ReplicationRole(enum.Enum):
         return self is ReplicationRole.SECONDARY
 
     def __repr__(self):
-        if self.is_primary:
+        if self.is_primary():
             return "ReplicationRole.PRIMARY"
-        elif self.is_candidate:
+        elif self.is_candidate():
             return "ReplicationRole.CANDIDATE"
-        elif self.is_secondary:
+        elif self.is_secondary():
             return "ReplicationRole.SECONDARY"
         else:
             return "UNKNOWN"

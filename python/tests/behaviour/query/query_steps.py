@@ -860,7 +860,7 @@ def step_impl(context: Context, contains_or_doesnt: bool):
 
 @step("answers have query structure")
 def step_impl(context: Context):
-    from python.tests.behaviour.util.functor_encoder import (
+    from tests.behaviour.util.functor_encoder import (
         normalize_functor_for_compare, _encode_pipeline, FunctorEncoder
     )
     collect_answer_if_needed(context)

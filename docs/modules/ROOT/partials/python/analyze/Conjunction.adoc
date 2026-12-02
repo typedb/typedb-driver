@@ -14,35 +14,35 @@ A representation of the constraints involved in the query, and types inferred fo
 
 [source,python]
 ----
-annotated_variables() -> Iterator['Variable']
+annotated_variables() -> Iterator[Variable]
 ----
 
 The variables that have annotations in this conjunction.
 
 [caption=""]
 .Returns
-`Iterator['Variable']`
+`Iterator[Variable]`
 
 [#_Conjunction_constraints_]
 ==== method ``constraints``
 
 [source,python]
 ----
-constraints() -> Iterator['Constraint']
+constraints() -> Iterator[Constraint]
 ----
 
 The Constraint(s) in the conjunction.
 
 [caption=""]
 .Returns
-`Iterator['Constraint']`
+`Iterator[Constraint]`
 
 [#_Conjunction_variable_annotations_variable_Variable]
 ==== method ``variable_annotations``
 
 [source,python]
 ----
-variable_annotations(variable: Variable) -> 'VariableAnnotations' | None
+variable_annotations(variable: Variable) -> VariableAnnotations | None
 ----
 
 Gets the annotations for a specific variable in this conjunction.
@@ -58,7 +58,7 @@ a| `variable` a| the variable to get annotations for a| `Variable` a|
 
 [caption=""]
 .Returns
-`'VariableAnnotations' | None`
+`VariableAnnotations | None`
 
 // end::methods[]
 

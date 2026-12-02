@@ -19,23 +19,22 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from typing import Mapping, Union
 
 from typedb.api.concept.concept import Concept
 from typedb.api.concept.instance.attribute import Attribute
+from typedb.api.concept.type.attribute_type import AttributeType
+from typedb.api.concept.value.value import Value
 from typedb.common.datetime import Datetime
 from typedb.common.duration import Duration
 from typedb.common.exception import TypeDBDriverException, NULL_CONCEPT_PROPERTY
 from typedb.concept.concept_factory import wrap_attribute_type
 from typedb.concept.instance.instance import _Instance
-from typedb.concept.type.attribute_type import _AttributeType
-from typedb.concept.value.value import _Value
 from typedb.native_driver_wrapper import attribute_get_type
 
 
 class _Attribute(Attribute, _Instance):
 
-    def get_type(self) -> _AttributeType:
+    def get_type(self) -> AttributeType:
         return wrap_attribute_type(attribute_get_type(self.native_object))
 
     def get_value(self) -> Concept.VALUE:
@@ -74,10 +73,7 @@ class _Attribute(Attribute, _Instance):
     def get_struct(self) -> Concept.STRUCT:
         return self._get_value_concept().get_struct()
 
-    def to_json(self) -> Mapping[str, Union[str, int, float, bool]]:
-        return {"type": self.get_type().get_label()} | self._get_value_concept().to_json()
-
-    def _get_value_concept(self) -> _Value:
+    def _get_value_concept(self) -> Value:
         if (value := self._try_get_value_concept()) is None:
             raise TypeDBDriverException(NULL_CONCEPT_PROPERTY, self.__class__.__name__)
         return value

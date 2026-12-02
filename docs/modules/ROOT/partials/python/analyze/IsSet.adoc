@@ -18,14 +18,14 @@ Represents an isset constraint: isset &lt;variables&gt;
 
 [source,python]
 ----
-variables() -> Iterator['ConstraintVertex']
+variables() -> Iterator[ConstraintVertex]
 ----
 
 
 
 [caption=""]
 .Returns
-`Iterator['ConstraintVertex']`
+`Iterator[ConstraintVertex]`
 
 // end::methods[]
 

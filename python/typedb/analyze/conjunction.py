@@ -16,7 +16,7 @@
 # under the License.
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Iterator, Optional
+from typing import Iterator, Optional, cast
 
 from typedb.common.iterator_wrapper import IteratorWrapper
 from typedb.common.native_wrapper import NativeWrapper
@@ -36,10 +36,9 @@ from typedb.native_driver_wrapper import (
     conjunction_get_variable_annotations,
 )
 
-if TYPE_CHECKING:
-    from typedb.api.analyze.constraint import Constraint
-    from typedb.api.analyze.variable_annotations import VariableAnnotations
-    from typedb.api.analyze.variable import Variable
+from typedb.api.analyze.constraint import Constraint
+from typedb.api.analyze.variable_annotations import VariableAnnotations
+from typedb.api.analyze.variable import Variable
 
 
 class _Conjunction(Conjunction, NativeWrapper[NativeConjunction]):
@@ -57,5 +56,6 @@ class _Conjunction(Conjunction, NativeWrapper[NativeConjunction]):
         return map(_Variable, IteratorWrapper(native_iter, variable_iterator_next))
 
     def variable_annotations(self, variable: "Variable") -> Optional["VariableAnnotations"]:
-        native_annotations = conjunction_get_variable_annotations(self.native_object, variable.native_object)
+        native_annotations = conjunction_get_variable_annotations(self.native_object,
+                                                                  cast(_Variable, variable).native_object)
         return None if native_annotations is None else _VariableAnnotations(native_annotations)

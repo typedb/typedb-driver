@@ -23,13 +23,13 @@ a| `microsecond` a| `int` a| Returns the rounded number of microseconds.
 a| `minute` a| `int` a| Returns the datetime’s minute (0-59).
 a| `month` a| `int` a| Returns the datetime’s month (1-12).
 a| `nanos` a| `int` a| Returns the nanoseconds part.
-a| `offset_seconds` a| `str \| None` a| Returns the timezone offset (local minus UTC) in seconds. None if an IANA name is used for the initialisation instead.
+a| `offset_seconds` a| `int \| None` a| Returns the timezone offset (local minus UTC) in seconds. None if an IANA name is used for the initialisation instead.
 a| `second` a| `int` a| Returns the datetime’s second (0-59).
 a| `total_seconds` a| `float` a| Returns the total number of seconds including the nanoseconds part as a float.
 
 ValueError – If timestamp is before the start of the epoch.
 a| `tz_name` a| `str \| None` a| Returns the timezone IANA name. None if fixed offset is used for the initialisation instead.
-a| `tzinfo` a| `tzinfo` a| Returns timezone info.
+a| `tzinfo` a| `tzinfo \| None` a| Returns timezone info.
 a| `weekday` a| `int` a| Returns the day of the week as an integer, where Monday == 0 … Sunday == 6.
 a| `year` a| `int` a| Returns the datetime’s year (1-9999).
 |===

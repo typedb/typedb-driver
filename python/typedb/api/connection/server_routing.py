@@ -16,8 +16,9 @@
 # under the License.
 
 from abc import ABC
-from typing import Optional, Union
+from typing import ClassVar, Optional
 
+import typedb.api.connection.server_routing
 from typedb.common.exception import TypeDBDriverException, UNEXPECTED_NATIVE_VALUE, ILLEGAL_STATE
 from typedb.common.native_wrapper import NativeWrapper
 from typedb.native_driver_wrapper import server_routing_auto, \
@@ -32,8 +33,11 @@ class ServerRouting(NativeWrapper[NativeServerRouting], ABC):
     target a specific server in the cluster. This setting does not affect clusters with a single node.
     """
 
+    Auto: ClassVar[type["typedb.api.connection.server_routing.Auto"]]
+    Direct: ClassVar[type["typedb.api.connection.server_routing.Direct"]]
+
     @staticmethod
-    def of(native_value: NativeServerRouting) -> Union[None, "Auto", "Direct"]:
+    def of(native_value: NativeServerRouting) -> Optional["ServerRouting"]:
         if native_value is None:
             return None
 

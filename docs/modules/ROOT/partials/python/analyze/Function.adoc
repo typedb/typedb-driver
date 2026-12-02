@@ -14,28 +14,28 @@ Holds a representation of a function, and the result of type-inference for each 
 
 [source,python]
 ----
-argument_annotations() -> Iterator['VariableAnnotations']
+argument_annotations() -> Iterator[VariableAnnotations]
 ----
 
 Gets the type annotations for each argument of the function.
 
 [caption=""]
 .Returns
-`Iterator['VariableAnnotations']`
+`Iterator[VariableAnnotations]`
 
 [#_Function_argument_variables_]
 ==== method ``argument_variables``
 
 [source,python]
 ----
-argument_variables() -> Iterator['Variable']
+argument_variables() -> Iterator[Variable]
 ----
 
 Gets the variables which are the arguments of the function.
 
 [caption=""]
 .Returns
-`Iterator['Variable']`
+`Iterator[Variable]`
 
 [#_Function_body_]
 ==== method ``body``
@@ -56,14 +56,14 @@ Gets the pipeline which forms the body of the function.
 
 [source,python]
 ----
-return_annotations() -> Iterator['VariableAnnotations']
+return_annotations() -> Iterator[VariableAnnotations]
 ----
 
 Gets the type annotations for each concept returned by the function.
 
 [caption=""]
 .Returns
-`Iterator['VariableAnnotations']`
+`Iterator[VariableAnnotations]`
 
 [#_Function_return_operation_]
 ==== method ``return_operation``

@@ -18,14 +18,14 @@ Represents a ‘reduce’ stage: reduce &lt;reducers&gt; groupby &lt;groupby&gt;
 
 [source,python]
 ----
-group_by() -> Iterator['Variable']
+group_by() -> Iterator[Variable]
 ----
 
 The variables to group by.
 
 [caption=""]
 .Returns
-`Iterator['Variable']`
+`Iterator[Variable]`
 
 [#_ReduceStage_reduce_assignments_]
 ==== method ``reduce_assignments``

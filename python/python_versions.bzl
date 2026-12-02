@@ -20,6 +20,7 @@
 #
 # Repository references use Bzlmod naming: @python_3_<minor>
 python_versions = [
+    # Update mypy.ini when changing the minimal version here!
     {
         "name": "python39",
         "python_version": "3.9",

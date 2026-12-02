@@ -18,12 +18,10 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING
 
 from typedb.api.concept.instance.instance import Instance
 
-if TYPE_CHECKING:
-    from typedb.api.concept.type.relation_type import RelationType
+from typedb.api.concept.type.relation_type import RelationType
 
 
 class Relation(Instance, ABC):

@@ -17,7 +17,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Iterator
+from typing import Iterator
 
 from typedb.common.iterator_wrapper import IteratorWrapper
 from typedb.common.native_wrapper import NativeWrapper
@@ -38,8 +38,7 @@ from typedb.native_driver_wrapper import (
     concept_iterator_next,
 )
 
-if TYPE_CHECKING:
-    from typedb.api.concept.type.type import Type
+from typedb.api.concept.type.type import Type
 
 
 class _VariableAnnotations(VariableAnnotations, NativeWrapper[NativeVariableAnnotations]):

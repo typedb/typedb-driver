@@ -17,7 +17,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Iterator
+from typing import Iterator
 
 from typedb.common.iterator_wrapper import IteratorWrapper
 from typedb.common.native_wrapper import NativeWrapper
@@ -33,8 +33,7 @@ from typedb.native_driver_wrapper import (
     variable_iterator_next,
 )
 
-if TYPE_CHECKING:
-    from typedb.api.analyze.variable import Variable
+from typedb.api.analyze.variable import Variable
 
 
 class _Reducer(Reducer, NativeWrapper[NativeReducer]):

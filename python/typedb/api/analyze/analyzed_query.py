@@ -18,13 +18,12 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Iterator, Optional
+from typing import Iterator, Optional
 
-if TYPE_CHECKING:
-    from typedb.analyze.pipeline import Pipeline
-    from typedb.analyze.function import Function
-    from typedb.analyze.fetch import Fetch
-    from typedb.analyze.given import Given
+from typedb.api.analyze.pipeline import Pipeline
+from typedb.api.analyze.function import Function
+from typedb.api.analyze.fetch import Fetch
+from typedb.api.analyze.given import Given
 
 
 class AnalyzedQuery(ABC):

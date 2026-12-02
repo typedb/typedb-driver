@@ -17,8 +17,6 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from typedb.common.exception import TypeDBDriverException, ILLEGAL_STATE
 from typedb.common.native_wrapper import NativeWrapper
 
@@ -29,9 +27,6 @@ from typedb.native_driver_wrapper import (
     variable_id_as_u32,
     variable_string_repr,
 )
-
-if TYPE_CHECKING:
-    pass
 
 
 class _Variable(Variable, NativeWrapper[NativeVariable]):

@@ -17,7 +17,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional, Tuple
+from typing import Optional, Tuple
 
 from typedb.api.connection.server_routing import ServerRouting
 from typedb.api.connection.driver import Driver
@@ -37,12 +37,11 @@ from typedb.native_driver_wrapper import driver_new, driver_new_with_addresses, 
     TypeDBDriverExceptionNative
 from typedb.user.user_manager import _UserManager
 
-if TYPE_CHECKING:
-    from typedb.api.connection.driver_options import DriverOptions
-    from typedb.api.connection.credentials import Credentials
-    from typedb.api.connection.transaction import Transaction, TransactionType
-    from typedb.api.user.user_manager import UserManager
-    from typedb.api.server.server import Server
+from typedb.api.connection.driver_options import DriverOptions
+from typedb.api.connection.credentials import Credentials
+from typedb.api.connection.transaction import Transaction, TransactionType
+from typedb.api.user.user_manager import UserManager
+from typedb.api.server.server import Server
 
 
 class _Driver(Driver, NativeWrapper[NativeDriver]):
@@ -105,7 +104,8 @@ class _Driver(Driver, NativeWrapper[NativeDriver]):
                     options: Optional[TransactionOptions] = None) -> Transaction:
         require_non_null(database_name, "database_name")
         require_non_null(transaction_type, "transaction_type")
-        return _Transaction(self, database_name, transaction_type, options if options else TransactionOptions())
+        return _Transaction(self._native_driver, database_name, transaction_type,
+                            options if options else TransactionOptions())
 
     def servers(self, server_routing: Optional[ServerRouting] = None) -> set[Server]:
         try:

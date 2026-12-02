@@ -18,7 +18,13 @@
 ## To install ALL dependencies, run: pip install -r requirements_dev.txt
 
 behave==1.2.6
+librt==0.16.0
+mypy==1.19.1
+mypy-extensions==1.1.0
 parse==1.18.0
 parse-type==0.6.2
+pathspec==1.1.1
 PyHamcrest==2.0.2
 six==1.16.0
+tomli==2.5.0; python_version < "3.11"
+typing-extensions==4.16.0

@@ -16,7 +16,7 @@
 # under the License.
 
 from abc import ABC
-from typing import TYPE_CHECKING, Iterator
+from typing import Iterator
 
 from typedb.common.exception import TypeDBDriverException, UNEXPECTED_NATIVE_VALUE, NULL_NATIVE_OBJECT, ILLEGAL_STATE, \
     INVALID_RETURN_OPERATION_CASTING
@@ -53,11 +53,10 @@ from typedb.analyze.reducer import _Reducer
 from typedb.analyze.variable import _Variable
 from typedb.analyze.variants import ReturnOperationVariant
 
-if TYPE_CHECKING:
-    from typedb.api.analyze.pipeline import Pipeline
-    from typedb.api.analyze.variable_annotations import VariableAnnotations
-    from typedb.api.analyze.reducer import Reducer
-    from typedb.api.analyze.variable import Variable
+from typedb.api.analyze.pipeline import Pipeline
+from typedb.api.analyze.variable_annotations import VariableAnnotations
+from typedb.api.analyze.reducer import Reducer
+from typedb.api.analyze.variable import Variable
 
 
 class _Function(Function, NativeWrapper[NativeFunction]):

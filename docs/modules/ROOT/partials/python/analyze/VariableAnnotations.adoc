@@ -14,28 +14,28 @@ Holds typing information about a variable (instance/type/value annotations).
 
 [source,python]
 ----
-as_instance() -> Iterator['Type']
+as_instance() -> Iterator[Type]
 ----
 
 The possible Types of instances this variable can hold.
 
 [caption=""]
 .Returns
-`Iterator['Type']`
+`Iterator[Type]`
 
 [#_VariableAnnotations_as_type_]
 ==== method ``as_type``
 
 [source,python]
 ----
-as_type() -> Iterator['Type']
+as_type() -> Iterator[Type]
 ----
 
 The possible types this variable can hold.
 
 [caption=""]
 .Returns
-`Iterator['Type']`
+`Iterator[Type]`
 
 [#_VariableAnnotations_as_value_]
 ==== method ``as_value``

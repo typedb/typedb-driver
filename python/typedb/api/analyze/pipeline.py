@@ -18,13 +18,12 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Iterator, Optional
+from typing import Iterator, Optional
 
-if TYPE_CHECKING:
-    from typedb.analyze.conjunction import Conjunction
-    from typedb.api.analyze.conjunction_id import ConjunctionID
-    from typedb.analyze.pipeline_stage import PipelineStage
-    from typedb.api.analyze.conjunction_id import Variable
+from typedb.api.analyze.conjunction import Conjunction
+from typedb.api.analyze.conjunction_id import ConjunctionID
+from typedb.api.analyze.pipeline_stage import PipelineStage
+from typedb.api.analyze.variable import Variable
 
 
 class Pipeline(ABC):

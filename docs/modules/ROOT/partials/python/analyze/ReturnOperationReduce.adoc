@@ -16,14 +16,14 @@
 
 [source,python]
 ----
-reducers() -> Iterator['Reducer']
+reducers() -> Iterator[Reducer]
 ----
 
 Gets the reducers used to compute the aggregations.
 
 [caption=""]
 .Returns
-`Iterator['Reducer']`
+`Iterator[Reducer]`
 
 // end::methods[]
 

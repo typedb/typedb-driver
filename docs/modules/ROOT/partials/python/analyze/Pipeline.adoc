@@ -14,7 +14,7 @@ A representation of a query pipeline.
 
 [source,python]
 ----
-conjunction(conjunction_id: ConjunctionID) -> 'Conjunction' | None
+conjunction(conjunction_id: ConjunctionID) -> Conjunction | None
 ----
 
 Gets the Conjunction corresponding to the ConjunctionID.
@@ -30,7 +30,7 @@ a| `conjunction_id` a| the ConjunctionID of the conjunction to retrieve a| `Conj
 
 [caption=""]
 .Returns
-`'Conjunction' | None`
+`Conjunction | None`
 
 [#_Pipeline_get_variable_name_variable_Variable]
 ==== method ``get_variable_name``
@@ -60,14 +60,14 @@ a| `variable` a| the variable from this pipeline a| `Variable` a|
 
 [source,python]
 ----
-stages() -> Iterator['PipelineStage']
+stages() -> Iterator[PipelineStage]
 ----
 
 A stream/iterator of the stages making up the pipeline.
 
 [caption=""]
 .Returns
-`Iterator['PipelineStage']`
+`Iterator[PipelineStage]`
 
 // end::methods[]
 

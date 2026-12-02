@@ -17,7 +17,7 @@
 from __future__ import annotations
 
 from abc import ABC
-from typing import TYPE_CHECKING, Iterator
+from typing import Iterator
 
 from typedb.common.native_wrapper import NativeWrapper
 from typedb.common.iterator_wrapper import IteratorWrapper
@@ -96,11 +96,10 @@ from typedb.native_driver_wrapper import (
     constraint_string_repr,
 )
 
-if TYPE_CHECKING:
-    from typedb.api.analyze.constraint import Constraint, Span
-    from typedb.api.analyze.constraint_vertex import ConstraintVertex
-    from typedb.api.analyze.conjunction_id import ConjunctionID
-    import typedb
+from typedb.api.analyze.constraint import Constraint, Span
+from typedb.api.analyze.constraint_vertex import ConstraintVertex
+from typedb.api.analyze.conjunction_id import ConjunctionID
+import typedb.common.enums
 
 
 class _Constraint(Constraint, NativeWrapper[NativeConstraint], ABC):

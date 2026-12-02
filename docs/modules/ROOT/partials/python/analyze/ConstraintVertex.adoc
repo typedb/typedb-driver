@@ -14,42 +14,42 @@ The answer to a TypeDB query is a set of concepts which satisfy the constraints 
 
 [source,python]
 ----
-as_label() -> typedb.api.concept.type.type.Type
+as_label() -> Type
 ----
 
 Down-casts this vertex to a type label.
 
 [caption=""]
 .Returns
-`typedb.api.concept.type.type.Type`
+`Type`
 
 [#_ConstraintVertex_as_named_role_]
 ==== method ``as_named_role``
 
 [source,python]
 ----
-as_named_role() -> typedb.api.analyze.named_role.NamedRole
+as_named_role() -> NamedRole
 ----
 
 Down-casts this vertex to a NamedRole. This is an internal variable injected to handle ambiguity in unscoped role-names.
 
 [caption=""]
 .Returns
-`typedb.api.analyze.named_role.NamedRole`
+`NamedRole`
 
 [#_ConstraintVertex_as_value_]
 ==== method ``as_value``
 
 [source,python]
 ----
-as_value() -> typedb.api.concept.value.value.Value
+as_value() -> Value
 ----
 
 Down-casts this vertex to a value.
 
 [caption=""]
 .Returns
-`typedb.api.concept.value.value.Value`
+`Value`
 
 [#_ConstraintVertex_as_variable_]
 ==== method ``as_variable``

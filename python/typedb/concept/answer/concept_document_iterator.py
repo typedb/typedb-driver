@@ -18,15 +18,14 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Iterator, Optional
+from typing import Iterator, Optional
 
 from typedb.api.answer.concept_document_iterator import ConceptDocumentIterator
 from typedb.common.iterator_wrapper import IteratorWrapper
 from typedb.concept.answer.query_answer import _QueryAnswer
 from typedb.native_driver_wrapper import query_answer_into_documents, string_iterator_next
 
-if TYPE_CHECKING:
-    from typedb.native_driver_wrapper import QueryAnswer as NativeQueryAnswer
+from typedb.native_driver_wrapper import QueryAnswer as NativeQueryAnswer
 
 
 class _ConceptDocumentIterator(_QueryAnswer, ConceptDocumentIterator):

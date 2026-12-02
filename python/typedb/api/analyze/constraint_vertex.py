@@ -18,11 +18,11 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    import typedb
-    from typedb.api.analyze.variable import Variable
+import typedb.api.analyze.named_role
+import typedb.api.concept.type.type
+import typedb.api.concept.value.value
+from typedb.api.analyze.variable import Variable
 
 
 class ConstraintVertex(ABC):

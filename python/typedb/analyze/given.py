@@ -17,7 +17,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Iterator, Optional
+from typing import Iterator, Optional, cast
 
 from typedb.common.iterator_wrapper import IteratorWrapper
 from typedb.common.native_wrapper import NativeWrapper
@@ -34,9 +34,8 @@ from typedb.native_driver_wrapper import (
     variable_iterator_next,
 )
 
-if TYPE_CHECKING:
-    from typedb.api.analyze.variable import Variable
-    from typedb.api.analyze.variable_annotations import VariableAnnotations
+from typedb.api.analyze.variable import Variable
+from typedb.api.analyze.variable_annotations import VariableAnnotations
 
 
 class _Given(Given, NativeWrapper[NativeGiven]):
@@ -49,5 +48,5 @@ class _Given(Given, NativeWrapper[NativeGiven]):
         return map(_Variable, IteratorWrapper(native_iter, variable_iterator_next))
 
     def variable_annotations(self, variable: "Variable") -> Optional["VariableAnnotations"]:
-        native_annotations = given_variable_annotations(self.native_object, variable.native_object)
+        native_annotations = given_variable_annotations(self.native_object, cast(_Variable, variable).native_object)
         return None if native_annotations is None else _VariableAnnotations(native_annotations)

@@ -14,28 +14,28 @@ A representation of the ‘given’ stage of a query.
 
 [source,python]
 ----
-variable_annotations(variable: Variable) -> 'VariableAnnotations' | None
+variable_annotations(variable: Variable) -> VariableAnnotations | None
 ----
 
 
 
 [caption=""]
 .Returns
-`'VariableAnnotations' | None`
+`VariableAnnotations | None`
 
 [#_Given_variables_]
 ==== method ``variables``
 
 [source,python]
 ----
-variables() -> Iterator['Variable']
+variables() -> Iterator[Variable]
 ----
 
 
 
 [caption=""]
 .Returns
-`Iterator['Variable']`
+`Iterator[Variable]`
 
 // end::methods[]
 

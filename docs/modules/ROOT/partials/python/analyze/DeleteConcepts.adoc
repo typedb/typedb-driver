@@ -18,14 +18,14 @@ Represents the deletion of concepts bound to a set of variables: delete &lt;vari
 
 [source,python]
 ----
-variables() -> Iterator['ConstraintVertex']
+variables() -> Iterator[ConstraintVertex]
 ----
 
 
 
 [caption=""]
 .Returns
-`Iterator['ConstraintVertex']`
+`Iterator[ConstraintVertex]`
 
 // end::methods[]
 

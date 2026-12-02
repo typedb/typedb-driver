@@ -20,15 +20,13 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from datetime import date
 from decimal import Decimal
-from typing import TYPE_CHECKING
 
 from typedb.api.concept.concept import Concept
 from typedb.api.concept.instance.instance import Instance
 from typedb.common.datetime import Datetime
 from typedb.common.duration import Duration
 
-if TYPE_CHECKING:
-    from typedb.api.concept.type.attribute_type import AttributeType
+from typedb.api.concept.type.attribute_type import AttributeType
 
 
 class Attribute(Instance, ABC):

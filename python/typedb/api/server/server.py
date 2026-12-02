@@ -19,10 +19,9 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Optional
+from typing import Optional
 
-if TYPE_CHECKING:
-    from typedb.api.server.replication_role import ReplicationRole
+from typedb.api.server.replication_role import ReplicationRole
 
 
 class Server(ABC):
@@ -87,7 +86,7 @@ class Server(ABC):
 
     @property
     @abstractmethod
-    def term(self) -> int:
+    def term(self) -> Optional[int]:
         """
         Returns the cluster protocol ‘term’ of this server.
 

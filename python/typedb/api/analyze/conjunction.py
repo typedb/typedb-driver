@@ -18,12 +18,11 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Iterator, Optional
+from typing import Iterator, Optional
 
-if TYPE_CHECKING:
-    from typedb.analyze.constraint import Constraint
-    from typedb.analyze.variable_annotations import VariableAnnotations
-    from typedb.analyze.variable import Variable
+from typedb.api.analyze.constraint import Constraint
+from typedb.api.analyze.variable_annotations import VariableAnnotations
+from typedb.api.analyze.variable import Variable
 
 
 class Conjunction(ABC):

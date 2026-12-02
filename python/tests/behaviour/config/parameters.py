@@ -70,7 +70,7 @@ def parse_int(text: str) -> int:
 register_type(Int=parse_int)
 
 
-@parse.with_pattern("[\w_-]+")
+@parse.with_pattern(r"[\w_-]+")
 def parse_words(text):
     return text
 
@@ -375,7 +375,7 @@ class ServerRouting:
         return f"ServerRouting({self.server_routing})"
 
 
-@parse.with_pattern("auto|direct\((?P<address>.*)\)")
+@parse.with_pattern(r"auto|direct\((?P<address>.*)\)")
 def parse_server_routing(value: str) -> ServerRouting:
     if value == "auto":
         return ServerRouting(TypeDBServerRouting.Auto())

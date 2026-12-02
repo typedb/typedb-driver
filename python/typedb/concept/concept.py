@@ -23,6 +23,7 @@ from decimal import Decimal
 from typing import Optional
 
 from typedb.api.concept.concept import Concept
+from typedb.api.concept.value.value import Value
 from typedb.common.datetime import Datetime
 from typedb.common.duration import Duration
 from typedb.common.exception import TypeDBDriverException, ILLEGAL_STATE, NULL_NATIVE_OBJECT, UNEXPECTED_NATIVE_VALUE
@@ -167,14 +168,15 @@ class _Concept(Concept, NativeWrapper[NativeConcept], ABC):
                 value = wrap_concept(native_value)
                 if not value.is_value():
                     raise TypeDBDriverException(UNEXPECTED_NATIVE_VALUE)
-                result_value = value.try_get_value()
+                result_value = value.as_value()
             result[field_name] = result_value
+        return result
 
     @property
     def _native_object_not_owned_exception(self) -> TypeDBDriverException:
         return TypeDBDriverException(ILLEGAL_STATE)
 
-    def _try_get_value_concept(self) -> Optional["_Value"]:
+    def _try_get_value_concept(self) -> Optional[Value]:
         if (value := concept_try_get_value(self.native_object)) is None:
             return None
         return wrap_value(value)
