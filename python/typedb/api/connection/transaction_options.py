@@ -27,10 +27,10 @@ from typedb.native_driver_wrapper import transaction_options_new, \
     transaction_options_set_transaction_timeout_millis, transaction_options_get_schema_lock_acquire_timeout_millis, \
     transaction_options_has_schema_lock_acquire_timeout_millis, \
     transaction_options_set_schema_lock_acquire_timeout_millis, \
-    TransactionOptions as NativeOptions
+    TransactionOptions as NativeTransactionOptions
 
 
-class TransactionOptions(NativeWrapper[NativeOptions]):
+class TransactionOptions(NativeWrapper[NativeTransactionOptions]):
     """
     TypeDB transaction options. ``TransactionOptions`` object can be used to override the default server behaviour
     for opened transactions.
