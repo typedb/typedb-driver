@@ -31,6 +31,9 @@ test --incompatible_strict_action_env --test_env=PATH --cache_test_results=no --
 build:linux --stamp --workspace_status_command=$PWD/workspace-status.sh
 build:macos --stamp --workspace_status_command=$PWD/workspace-status.sh
 
+# Matches the macosx_11_0 Python wheel tags; otherwise it follows the build machine's macOS version
+build --macos_minimum_os=11.0
+
 # TODO
 # build:windows --stamp --workspace_status_command=workspace-status.bat
 

@@ -16,6 +16,6 @@
 # under the License.
 
 *.bat   text eol=crlf
-.circleci/windows/git.patch text eol=lf
+.github/windows/git.patch text eol=lf
 
 

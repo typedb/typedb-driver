@@ -1,0 +1,71 @@
+# Licensed to the Apache Software Foundation (ASF) under one
+# or more contributor license agreements.  See the NOTICE file
+# distributed with this work for additional information
+# regarding copyright ownership.  The ASF licenses this file
+# to you under the Apache License, Version 2.0 (the
+# "License"); you may not use this file except in compliance
+# with the License.  You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+
+name: Set up Amazon Linux
+description: >-
+  Installs the build dependencies and Bazel in the Amazon Linux 2 (glibc 2.26) container used for Linux artifacts,
+  and connects Bazel to the remote cache.
+inputs:
+  cache-credential:
+    description: Service account key (JSON) for writing to the remote cache. Without it, the cache is read-only.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        amazon-linux-extras install java-openjdk11 -y
+        yum install -y wget make gcc gcc-c++ openssl-devel bzip2-devel libffi-devel zlib-devel file lsof which \
+          procps tar libicu60
+    - shell: bash
+      run: |
+        cd "$RUNNER_TEMP"
+        curl -fsSLO https://www.python.org/ftp/python/3.9.6/Python-3.9.6.tgz
+        echo "d0a35182e19e416fc8eae25a3dcd4d02d4997333e4ad1f2eee6010aadc3fe866  Python-3.9.6.tgz" | sha256sum -c -
+        tar -xf Python-3.9.6.tgz
+        cd Python-3.9.6
+        ./configure --enable-optimizations --enable-shared
+        make -j "$(nproc)" altinstall
+        echo /usr/local/lib > /etc/ld.so.conf.d/python3.9.conf
+        ldconfig
+        ln -sf /usr/local/bin/python3.9 /usr/bin/python3
+    - shell: bash
+      run: |
+        if [ "$(uname -m)" = x86_64 ]; then
+          arch=amd64 sha=61699e22abb2a26304edfa1376f65ad24191f94a4ffed68a58d42b6fee01e124
+        else
+          arch=arm64 sha=a836972b8a7c34970fb9ecc44768ece172f184c5f7e2972c80033fcdcf8c1870
+        fi
+        curl -fsSL -o /usr/local/bin/bazel \
+          "https://github.com/bazelbuild/bazelisk/releases/download/v1.17.0/bazelisk-linux-$arch"
+        echo "$sha  /usr/local/bin/bazel" | sha256sum -c -
+        chmod a+x /usr/local/bin/bazel
+    # The same remote cache setup as typedb-dependencies' setup-bazel action, which cannot run on glibc 2.26
+    - shell: bash
+      env:
+        CACHE_CREDENTIAL: ${{ inputs.cache-credential }}
+      run: |
+        git config --global maintenance.auto false
+        git config --global gc.auto 0
+        echo "build --remote_cache=https://storage.googleapis.com/typedb-engineers-bazel-remote-cache-europe-west1" \
+          >> ~/.bazelrc
+        if [ -n "$CACHE_CREDENTIAL" ]; then
+          printf '%s' "$CACHE_CREDENTIAL" > "$RUNNER_TEMP/bazel-cache-credential.json"
+          echo "build --google_credentials=$RUNNER_TEMP/bazel-cache-credential.json" >> ~/.bazelrc
+          echo "build --remote_upload_local_results=true" >> ~/.bazelrc
+        else
+          echo "build --remote_upload_local_results=false" >> ~/.bazelrc
+        fi
