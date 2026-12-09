@@ -16,7 +16,7 @@ REM KIND, either express or implied.  See the License for the
 REM specific language governing permissions and limitations
 REM under the License.
 
-choco install dotnet-6.0-runtime --limit-output --yes --no-progress
+choco install maven --limit-output --yes --no-progress
 choco install 7zip.portable --limit-output --yes --no-progress
 CALL refreshenv
 
@@ -27,10 +27,10 @@ RD /S /Q typedb-all-windows
 powershell -Command "Move-Item -Path typedb-all-windows-* -Destination typedb-all-windows"
 START /B "" typedb-all-windows\typedb server --development-mode.enabled=true --server.http.enabled=false
 
-powershell -Command "(gc csharp\Test\Deployment\NugetApplicationTest.csproj) -replace 'DRIVER_CSHARP_VERSION_MARKER', '0.0.0-%CIRCLE_SHA1%' | Out-File -encoding ASCII csharp\Test\Deployment\NugetApplicationTest.csproj"
-type csharp\Test\Deployment\NugetApplicationTest.csproj
-cd csharp\Test\Deployment
-CALL dotnet run NugetApplicationTest.csproj
+powershell -Command "(gc java\test\deployment\pom.xml) -replace 'DRIVER_JAVA_VERSION_MARKER', '0.0.0-%GITHUB_SHA%' | Out-File -encoding ASCII java\test\deployment\pom.xml"
+type java\test\deployment\pom.xml
+cd java\test\deployment
+CALL mvn test
 SET IS_ERROR=%ERRORLEVEL%
 
 REM kill typedb server

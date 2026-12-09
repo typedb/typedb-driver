@@ -1,0 +1,364 @@
+# Licensed to the Apache Software Foundation (ASF) under one
+# or more contributor license agreements.  See the NOTICE file
+# distributed with this work for additional information
+# regarding copyright ownership.  The ASF licenses this file
+# to you under the Apache License, Version 2.0 (the
+# "License"); you may not use this file except in compliance
+# with the License.  You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+
+name: Snapshot
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-linux-x86_64
+
+jobs:
+  native:
+    name: Native ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    if: github.repository_owner == 'typedb'
+    container: ${{ matrix.container }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x86_64
+            runner: ubuntu-22.04
+            container: amazonlinux@sha256:8ff52854cd5e22cd24fcb18ce14680d43910c4816eaedb4d94d6e5586773407b
+          - platform: linux-arm64
+            runner: ubuntu-22.04-arm
+            container: amazonlinux@sha256:d0cda3bbfec752b73e46311d3c6ab9ee3ebd545d85bd01a4f04a7bdeb29c682a
+          - { platform: mac-x86_64, runner: macos-26-intel, container: null }
+          - { platform: mac-arm64, runner: macos-26, container: null }
+    env:
+      CARGO_BAZEL_GENERATOR_URL: >-
+        https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-${{ matrix.platform }}
+    steps:
+      # Node-based actions cannot run on Amazon Linux 2 (glibc 2.26)
+      - name: Check out in the container
+        if: matrix.container
+        run: |
+          yum install -y git
+          git init -q .
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git fetch -q --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - if: matrix.container
+        uses: ./.github/actions/setup-amazonlinux
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - if: ${{ !matrix.container }}
+        uses: actions/checkout@v4
+      - if: ${{ !matrix.container }}
+        uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - name: Deploy C driver
+        env:
+          DEPLOY_ARTIFACT_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+          DEPLOY_ARTIFACT_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+        run: |
+          bazel run --config=ci --jobs=8 --define version=$GITHUB_SHA --compilation_mode=opt \
+            //c:deploy-clib-driver -- snapshot
+      # TODO: Re-enable the C driver assembly test
+      # - name: Test C driver assembly on Linux
+      #   if: runner.os == 'Linux'
+      #   run: |
+      #     yum install -y cmake3 make
+      #     bazel build --config=ci --jobs=8 //c:assemble-${{ matrix.platform }}-targz
+      #     ASSEMBLY=typedb-driver-clib-${{ matrix.platform }}
+      #     mkdir -p test_assembly_clib
+      #     tar -xf bazel-bin/c/$ASSEMBLY.tar.gz --directory test_assembly_clib
+      #     (cd test_assembly_clib && cmake3 ../c/tests/assembly -DTYPEDB_ASSEMBLY=$(pwd)/$ASSEMBLY &&
+      #       cmake3 --build . --config release)
+      #     tool/test/start-core-server.sh
+      #     sleep 5
+      #     (cd test_assembly_clib && LD_LIBRARY_PATH=$ASSEMBLY/lib ./test_assembly)
+      #     tool/test/stop-core-server.sh
+      # - name: Test C driver assembly on Mac
+      #   if: runner.os == 'macOS'
+      #   run: |
+      #     brew install cmake
+      #     ulimit -n 100000
+      #     bazel build --config=ci //c:assemble-${{ matrix.platform }}-zip
+      #     ASSEMBLY=typedb-driver-clib-${{ matrix.platform }}
+      #     mkdir -p test_assembly_clib
+      #     tar -xf bazel-bin/c/$ASSEMBLY.zip --directory test_assembly_clib
+      #     (cd test_assembly_clib && cmake ../c/tests/assembly -DTYPEDB_ASSEMBLY=$(pwd)/$ASSEMBLY \
+      #       -DCMAKE_OSX_ARCHITECTURES=${{ endsWith(matrix.platform, 'arm64') && 'arm64' || 'x86_64' }} &&
+      #       cmake --build . --config release)
+      #     tool/test/start-core-server.sh
+      #     sleep 5
+      #     (cd test_assembly_clib && DYLD_LIBRARY_PATH=$ASSEMBLY/lib ./test_assembly)
+      #     tool/test/stop-core-server.sh
+      - name: Deploy Python driver
+        env:
+          DEPLOY_PIP_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+          DEPLOY_PIP_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+        run: |
+          bazel build --config=ci --jobs=8 --define version=$GITHUB_SHA --compilation_mode=opt \
+            //python:deploy-pip39 \
+            //python:deploy-pip310 \
+            //python:deploy-pip311 \
+            //python:deploy-pip312 \
+            //python:deploy-pip313 \
+            //python:deploy-pip314
+          for python in 39 310 311 312 313 314; do
+            bazel run --config=ci --jobs=8 --define version=$GITHUB_SHA --compilation_mode=opt \
+              //python:deploy-pip$python -- snapshot
+          done
+      - name: Deploy Java driver native library
+        env:
+          DEPLOY_MAVEN_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+          DEPLOY_MAVEN_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+        run: |
+          bazel run --config=ci --jobs=8 --define version=$GITHUB_SHA --compilation_mode=opt \
+            //java:deploy-maven-jni -- snapshot
+      # TODO: Re-enable when the C++ driver is updated for 3.x
+      # - name: Deploy C++ driver
+      #   env:
+      #     DEPLOY_ARTIFACT_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+      #     DEPLOY_ARTIFACT_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+      #   run: |
+      #     bazel run --config=ci --jobs=8 --define version=$GITHUB_SHA --compilation_mode=opt \
+      #       //cpp:deploy-cpp-driver -- snapshot
+      # - name: Test C++ driver assembly on Linux
+      #   if: runner.os == 'Linux'
+      #   run: |
+      #     yum install -y cmake3 make
+      #     bazel build --config=ci --jobs=8 //cpp:assemble-${{ matrix.platform }}-targz
+      #     ASSEMBLY=typedb-driver-cpp-${{ matrix.platform }}
+      #     mkdir -p test_assembly_cpp
+      #     tar -xf bazel-bin/cpp/$ASSEMBLY.tar.gz --directory test_assembly_cpp
+      #     (cd test_assembly_cpp && cmake3 ../cpp/test/assembly -DTYPEDB_ASSEMBLY=$(pwd)/$ASSEMBLY &&
+      #       cmake3 --build . --config release)
+      #     tool/test/start-core-server.sh
+      #     sleep 5
+      #     (cd test_assembly_cpp && LD_LIBRARY_PATH=$ASSEMBLY/lib ./test_assembly)
+      #     tool/test/stop-core-server.sh
+      # - name: Test C++ driver assembly on Mac
+      #   if: runner.os == 'macOS'
+      #   run: |
+      #     brew install cmake
+      #     ulimit -n 100000
+      #     bazel build --config=ci //cpp:assemble-${{ matrix.platform }}-zip
+      #     ASSEMBLY=typedb-driver-cpp-${{ matrix.platform }}
+      #     mkdir -p test_assembly_cpp
+      #     tar -xf bazel-bin/cpp/$ASSEMBLY.zip --directory test_assembly_cpp
+      #     (cd test_assembly_cpp && cmake ../cpp/test/assembly -DTYPEDB_ASSEMBLY=$(pwd)/$ASSEMBLY \
+      #       -DCMAKE_OSX_ARCHITECTURES=${{ endsWith(matrix.platform, 'arm64') && 'arm64' || 'x86_64' }} &&
+      #       cmake --build . --config release)
+      #     tool/test/start-core-server.sh
+      #     sleep 5
+      #     (cd test_assembly_cpp && DYLD_LIBRARY_PATH=$ASSEMBLY/lib ./test_assembly)
+      #     tool/test/stop-core-server.sh
+      - name: Deploy C# driver native library
+        env:
+          DEPLOY_NUGET_API_KEY: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+        run: |
+          bazel run --config=ci --jobs=8 --define version=$GITHUB_SHA --compilation_mode=opt \
+            //csharp:driver-csharp-runtime-push -- snapshot
+
+  windows:
+    name: Native windows-x86_64
+    runs-on: windows-2022
+    if: github.repository_owner == 'typedb'
+    env:
+      CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-win-x86_64
+    defaults:
+      run:
+        shell: cmd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - run: .github\windows\prepare.bat
+      - run: .github\windows\clib\deploy_snapshot.bat
+        env:
+          REPO_TYPEDB_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+          REPO_TYPEDB_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+      # TODO: Re-enable the C driver assembly test
+      # - run: .github\windows\clib\test_assembly.bat
+      - run: .github\windows\python\deploy_snapshot.bat
+        env:
+          REPO_TYPEDB_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+          REPO_TYPEDB_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+      - run: .github\windows\java\deploy_snapshot.bat
+        env:
+          REPO_TYPEDB_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+          REPO_TYPEDB_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+      # TODO: Re-enable when the C++ driver is updated for 3.x
+      # - run: .github\windows\cpp\deploy_snapshot.bat
+      #   env:
+      #     REPO_TYPEDB_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+      #     REPO_TYPEDB_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+      # - run: .github\windows\cpp\test_assembly.bat
+      - run: .github\windows\csharp\deploy_snapshot.bat
+        env:
+          REPO_TYPEDB_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+
+  any:
+    name: Platform-independent
+    runs-on: ubuntu-22.04
+    needs: [native, windows]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - name: Deploy Rust driver
+        env:
+          DEPLOY_CRATE_TOKEN: ${{ secrets.REPO_TYPEDB_CRATES_TOKEN }}
+        run: bazel run --config=ci --jobs=8 --define version=$GITHUB_SHA //rust:deploy_crate -- snapshot
+      - name: Deploy Java driver
+        env:
+          DEPLOY_MAVEN_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+          DEPLOY_MAVEN_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+        run: bazel run --config=ci --jobs=8 --define version=$GITHUB_SHA //java:deploy-maven -- snapshot
+      - name: Deploy TypeScript HTTP driver
+        env:
+          DEPLOY_NPM_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+          DEPLOY_NPM_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+        run: |
+          tool/http-ts/install-deps.sh
+          bazel run --config=ci --define version=$GITHUB_SHA //http-ts:deploy-npm -- snapshot
+      # TODO: Re-enable when the Node.js driver is updated for 3.x
+      # - name: Deploy Node.js driver
+      #   env:
+      #     DEPLOY_NPM_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+      #     DEPLOY_NPM_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+      #   run: bazel run --config=ci --jobs=8 --define version=$GITHUB_SHA //nodejs:deploy-npm -- snapshot
+
+  dotnet-any:
+    name: Platform-independent C#
+    runs-on: ubuntu-22.04
+    needs: [native, windows]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - name: Deploy C# driver
+        env:
+          DEPLOY_NUGET_API_KEY: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+        run: bazel run --config=ci --jobs=8 --define version=$GITHUB_SHA //csharp:driver-csharp-push -- snapshot
+
+  test:
+    name: Test ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    needs: [native, any, dotnet-any]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: linux-x86_64, runner: ubuntu-22.04 }
+          - { platform: linux-arm64, runner: ubuntu-22.04-arm }
+          - { platform: mac-x86_64, runner: macos-26-intel }
+          - { platform: mac-arm64, runner: macos-26 }
+    env:
+      CARGO_BAZEL_GENERATOR_URL: >-
+        https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "6.0.x"
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y maven
+      - name: Test Python driver
+        run: |
+          tool/test/start-core-server.sh
+          python3 -m pip install --extra-index-url https://repo.typedb.com/public/public-snapshot/python/simple \
+            typedb-driver==0.0.0+$GITHUB_SHA
+          sleep 5
+          (cd python/tests/deployment && python3 -m unittest test)
+          tool/test/stop-core-server.sh
+      - name: Test Java driver
+        run: |
+          tool/test/start-core-server.sh
+          sed -i.bak -e "s/DRIVER_JAVA_VERSION_MARKER/0.0.0-$GITHUB_SHA/g" java/test/deployment/pom.xml
+          cat java/test/deployment/pom.xml
+          (cd java/test/deployment && mvn test)
+          tool/test/stop-core-server.sh
+      - name: Test C# driver
+        run: |
+          tool/test/start-core-server.sh
+          sleep 5
+          sed -i.bak -e "s/DRIVER_CSHARP_VERSION_MARKER/0.0.0-$GITHUB_SHA/g" \
+            csharp/Test/Deployment/NugetApplicationTest.csproj
+          cat csharp/Test/Deployment/NugetApplicationTest.csproj
+          (cd csharp/Test/Deployment && dotnet run NugetApplicationTest.csproj)
+          tool/test/stop-core-server.sh
+
+  test-windows:
+    name: Test windows-x86_64
+    runs-on: windows-2022
+    needs: [windows, any, dotnet-any]
+    env:
+      CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-win-x86_64
+    defaults:
+      run:
+        shell: cmd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "6.0.x"
+      - run: .github\windows\prepare.bat
+      - run: .github\windows\python\test_deploy_snapshot.bat
+      - run: .github\windows\java\test_deploy_snapshot.bat
+      - run: .github\windows\csharp\test_deploy_snapshot.bat
+
+  # TODO: Re-enable when the Node.js driver is ready
+  # test-npm:
+  #   name: Test Node.js driver
+  #   runs-on: ubuntu-22.04
+  #   needs: any
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
+  #       with:
+  #         cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+  #     - name: Test Node.js driver
+  #       run: |
+  #         tool/test/start-core-server.sh
+  #         cd nodejs/test/deployment/
+  #         npm install --registry https://npm.cloudsmith.io/typedb/public-snapshot/ "typedb-driver@0.0.0-$GITHUB_SHA"
+  #         npm install jest --global
+  #         jest --detectOpenHandles application.test.js
+  #         cd -
+  #         tool/test/stop-core-server.sh
