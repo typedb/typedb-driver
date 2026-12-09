@@ -19,7 +19,7 @@ name: Snapshot
 
 on:
   push:
-    branches: [master]
+    branches: [master, github-actions]
   workflow_dispatch:
 
 permissions:
