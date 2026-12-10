@@ -16,22 +16,21 @@ REM KIND, either express or implied.  See the License for the
 REM specific language governing permissions and limitations
 REM under the License.
 
-choco install 7zip.portable --limit-output --yes --no-progress
+choco install 7zip.portable --limit-output --yes --no-progress || exit /b
 CALL refreshenv
 
-git rev-parse HEAD > version_temp.txt
+git rev-parse HEAD > version_temp.txt || exit /b
 set /p VER=<version_temp.txt
 
-CALL bazel --output_base=C:\b build --config=ci @typedb_artifact_windows-x86_64//file
-IF %ERRORLEVEL% NEQ 0 EXIT /B %ERRORLEVEL%
-powershell -Command "Copy-Item -Path (Get-ChildItem -Path bazel-typedb-driver\external\*typedb_artifact_windows-x86_64\file\typedb-all-windows*) -Destination typedb-all-windows.zip"
-7z x typedb-all-windows.zip
-RD /S /Q typedb-all-windows
-powershell -Command "Move-Item -Path typedb-all-windows-* -Destination typedb-all-windows"
+CALL bazel --output_base=C:\b build --config=ci @typedb_artifact_windows-x86_64//file || exit /b
+powershell -Command "Copy-Item -Path (Get-ChildItem -Path bazel-typedb-driver\external\*typedb_artifact_windows-x86_64\file\typedb-all-windows*) -Destination typedb-all-windows.zip" || exit /b
+7z x typedb-all-windows.zip || exit /b
+IF EXIST typedb-all-windows RD /S /Q typedb-all-windows || exit /b
+powershell -Command "Move-Item -Path typedb-all-windows-* -Destination typedb-all-windows" || exit /b
 START /B "" typedb-all-windows\typedb server --development-mode.enabled=true --server.http.enabled=false
 
-python -m pip install --extra-index-url https://repo.typedb.com/public/public-snapshot/python/simple typedb-driver==0.0.0+%VER%
-cd python/tests/deployment
+python -m pip install --extra-index-url https://repo.typedb.com/public/public-snapshot/python/simple typedb-driver==0.0.0+%VER% || exit /b
+cd python/tests/deployment || exit /b
 python -m unittest test
 SET IS_ERROR=%ERRORLEVEL%
 

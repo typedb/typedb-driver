@@ -16,20 +16,19 @@ REM KIND, either express or implied.  See the License for the
 REM specific language governing permissions and limitations
 REM under the License.
 
-choco install 7zip.portable --limit-output --yes --no-progress
+choco install 7zip.portable --limit-output --yes --no-progress || exit /b
 CALL refreshenv
 
-CALL bazel --output_base=C:\b build --config=ci @typedb_artifact_windows-x86_64//file
-IF %ERRORLEVEL% NEQ 0 EXIT /B %ERRORLEVEL%
-powershell -Command "Copy-Item -Path (Get-ChildItem -Path bazel-typedb-driver\external\*typedb_artifact_windows-x86_64\file\typedb-all-windows*) -Destination typedb-all-windows.zip"
-7z x typedb-all-windows.zip
-RD /S /Q typedb-all-windows
-powershell -Command "Move-Item -Path typedb-all-windows-* -Destination typedb-all-windows"
+CALL bazel --output_base=C:\b build --config=ci @typedb_artifact_windows-x86_64//file || exit /b
+powershell -Command "Copy-Item -Path (Get-ChildItem -Path bazel-typedb-driver\external\*typedb_artifact_windows-x86_64\file\typedb-all-windows*) -Destination typedb-all-windows.zip" || exit /b
+7z x typedb-all-windows.zip || exit /b
+IF EXIST typedb-all-windows RD /S /Q typedb-all-windows || exit /b
+powershell -Command "Move-Item -Path typedb-all-windows-* -Destination typedb-all-windows" || exit /b
 START /B "" typedb-all-windows\typedb server --development-mode.enabled=true --server.http.enabled=false
 
-powershell -Command "(gc csharp\Test\Deployment\NugetApplicationTest.csproj) -replace 'DRIVER_CSHARP_VERSION_MARKER', '0.0.0-%GITHUB_SHA%' | Out-File -encoding ASCII csharp\Test\Deployment\NugetApplicationTest.csproj"
+powershell -Command "(gc csharp\Test\Deployment\NugetApplicationTest.csproj) -replace 'DRIVER_CSHARP_VERSION_MARKER', '0.0.0-%GITHUB_SHA%' | Out-File -encoding ASCII csharp\Test\Deployment\NugetApplicationTest.csproj" || exit /b
 type csharp\Test\Deployment\NugetApplicationTest.csproj
-cd csharp\Test\Deployment
+cd csharp\Test\Deployment || exit /b
 CALL dotnet run NugetApplicationTest.csproj
 SET IS_ERROR=%ERRORLEVEL%
 
