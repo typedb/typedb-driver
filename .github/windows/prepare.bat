@@ -21,12 +21,10 @@ reg add "HKLM\SYSTEM\CurrentControlSet\Control\FileSystem" /v LongPathsEnabled /
 call refreshenv
 
 REM shorten the workspace name so that we can avoid the long path restriction
-git apply .github\windows\git.patch
-IF %ERRORLEVEL% NEQ 0 EXIT /B %ERRORLEVEL%
+git apply .github\windows\git.patch || exit /b
 
 REM install dependencies needed for build
-choco install .github\windows\dependencies.config  --limit-output --yes --no-progress
-IF %ERRORLEVEL% NEQ 0 EXIT /B %ERRORLEVEL%
+choco install .github\windows\dependencies.config  --limit-output --yes --no-progress || exit /b
 
 REM permanently set variables for Bazel build
 SETX BAZEL_SH "C:\Program Files\Git\usr\bin\bash.exe"

@@ -23,7 +23,6 @@ ECHO Building and deploying windows package...
 SET DEPLOY_ARTIFACT_USERNAME=%REPO_TYPEDB_USERNAME%
 SET DEPLOY_ARTIFACT_PASSWORD=%REPO_TYPEDB_PASSWORD%
 
-git rev-parse HEAD > version_snapshot.txt
+git rev-parse HEAD > version_snapshot.txt || exit /b
 set /p VER=<version_snapshot.txt
-CALL bazel --output_base=C:\b run --config=ci --verbose_failures --define version=%VER% //cpp:deploy-windows-x86_64-zip --compilation_mode=opt -- snapshot
-IF %errorlevel% NEQ 0 EXIT /b %errorlevel%
+CALL bazel --output_base=C:\b run --config=ci --verbose_failures --define version=%VER% //cpp:deploy-windows-x86_64-zip --compilation_mode=opt -- snapshot || exit /b
