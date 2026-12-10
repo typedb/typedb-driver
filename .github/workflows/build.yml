@@ -178,6 +178,10 @@ jobs:
                 --test_env=ROOT_CA --test_output=streamed
               tool/test/test-cluster.sh //http-ts/tests/behaviour/feature:user-cluster \
                 --test_env=ROOT_CA --test_output=streamed
+              tool/test/test-cluster.sh //http-ts/tests/behaviour/feature:database-cluster \
+                --test_env=ROOT_CA --test_output=streamed
+              tool/test/test-cluster.sh //http-ts/tests/behaviour/feature:transaction-cluster \
+                --test_env=ROOT_CA --test_output=streamed
               tool/test/test-cluster.sh //http-ts/tests/behaviour/feature:connection-cluster \
                 --test_env=ROOT_CA --test_output=streamed
               tool/test/test-cluster.sh //http-ts/tests/behaviour/feature:cluster-cluster \
