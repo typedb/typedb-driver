@@ -26,14 +26,7 @@ IF %ERRORLEVEL% NEQ 0 EXIT /B %ERRORLEVEL%
 
 REM install dependencies needed for build
 choco install .github\windows\dependencies.config  --limit-output --yes --no-progress
-
-REM create a symlink python3.exe and make it available in %PATH%
-mklink C:\Python311\python3.exe C:\Python311\python.exe
-set PATH=%PATH%;C:\Python311
-
-REM install runtime dependency for the build
-C:\Python311\python.exe -m pip install wheel
+IF %ERRORLEVEL% NEQ 0 EXIT /B %ERRORLEVEL%
 
 REM permanently set variables for Bazel build
 SETX BAZEL_SH "C:\Program Files\Git\usr\bin\bash.exe"
-SETX BAZEL_PYTHON C:\Python311\python.exe

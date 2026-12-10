@@ -17,12 +17,13 @@
  * under the License.
  */
 
-import { Then, When } from "@cucumber/cucumber";
+import { DataTable, Then, When } from "@cucumber/cucumber";
 import { TransactionType } from "../../../dist/index.cjs";
 import { checkMayError, EXPECT_ERROR_CONTAINING, MayError } from "./params";
 import {
     driver, openBackgroundTransaction,
     openTransaction,
+    openTransactions,
     setTransactionSchemaLockAcquireTimeout,
     setTransactionTimeoutMillis,
     tx
@@ -53,9 +54,18 @@ Then('transaction rollbacks{may_error}', transactionRollbacks);
 Then(`transaction rollbacks${EXPECT_ERROR_CONTAINING}`, transactionRollbacks);
 
 
+function transactionTypes(types: DataTable) {
+    return types.raw().map(row => row[0] as TransactionType);
+}
+When('connection open transactions for database: {word}, of type:', { timeout: 15_000 },
+    (database: string, types: DataTable) => openTransactions(database, transactionTypes(types), false));
+When('connection open transactions in parallel for database: {word}, of type:', { timeout: 15_000 },
+    (database: string, types: DataTable) => openTransactions(database, transactionTypes(types), true));
+
 Then('transaction is open: {boolean}', (_) => { /* no op: cannot check in http */ });
+Then('transactions( in parallel) are open: {boolean}', (_) => { /* no op: cannot check in http */ });
 Then('transaction has type: {word}', (_) => { /* no op: cannot check in http */ });
-Then('transactions( in parallel) have type:', () => { /* no op: cannot check in http */ });
+Then('transactions( in parallel) have type:', (_: DataTable) => { /* no op: cannot check in http */ });
 
 When('set transaction option transaction_timeout_millis to: {int}', setTransactionTimeoutMillis);
 When('set transaction option schema_lock_acquire_timeout_millis to: {int}', setTransactionSchemaLockAcquireTimeout);

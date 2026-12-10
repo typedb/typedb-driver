@@ -24,6 +24,7 @@ import { assertNotError } from "./params";
 export let driver: TypeDBHttpDriver;
 let transactionID: string;
 let backgroundTransactionID: string;
+let transactionIDs: string[] = [];
 let transactionOptions: TransactionOptions = {};
 let queryOptions: QueryOptions = {};
 export let analyzed: AnalyzeResponse;
@@ -41,6 +42,14 @@ export async function openBackgroundTransaction(type: TransactionType, database:
     const res = await driver.openTransaction(database, type, transactionOptions);
     if (isOkResponse(res)) backgroundTransactionID = res.ok.transactionId;
     return res
+}
+
+export async function openTransactions(database: string, types: TransactionType[], inParallel: boolean) {
+    const open = (type: TransactionType) => driver.openTransaction(database, type, transactionOptions)
+        .then(assertNotError)
+        .then(res => transactionIDs.push(res.ok.transactionId));
+    if (inParallel) await Promise.all(types.map(open));
+    else for (const type of types) await open(type);
 }
 
 export function tx() {
@@ -178,6 +187,8 @@ async function resetDB() {
 
     if (backgroundTransactionID != undefined) await driver.closeTransaction(backgroundTransactionID).then(assertNotError);
 
+    for (const id of transactionIDs) await driver.closeTransaction(id).then(assertNotError);
+
     const dbRes = await driver.getDatabases().then(assertNotError);
     for (const db of dbRes.ok.databases) {
         await driver.deleteDatabase(db.name).then(assertNotError);
@@ -191,6 +202,7 @@ async function resetDB() {
     driver = undefined;
     transactionID = undefined;
     backgroundTransactionID = undefined;
+    transactionIDs = [];
     transactionOptions = {};
     queryOptions = {};
     answers = undefined;
