@@ -24,7 +24,7 @@ set /p VER=<version_temp.txt
 
 CALL bazel --output_base=C:\b build --config=ci @typedb_artifact_windows-x86_64//file
 IF %ERRORLEVEL% NEQ 0 EXIT /B %ERRORLEVEL%
-powershell -Command "Move-Item -Path (Get-ChildItem -Path bazel-typedb-driver\external\*typedb_artifact_windows-x86_64\file\typedb-all-windows*) -Destination typedb-all-windows.zip"
+powershell -Command "Copy-Item -Path (Get-ChildItem -Path bazel-typedb-driver\external\*typedb_artifact_windows-x86_64\file\typedb-all-windows*) -Destination typedb-all-windows.zip"
 7z x typedb-all-windows.zip
 RD /S /Q typedb-all-windows
 powershell -Command "Move-Item -Path typedb-all-windows-* -Destination typedb-all-windows"
