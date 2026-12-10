@@ -282,7 +282,7 @@ jobs:
           ${{ matrix.ce }}
           tool/test/stop-core-server.sh
       - name: Test against TypeDB Cluster
-        if: matrix.cluster && env.RUN_CLUSTER_TESTS == 'true'
+        if: ${{ !cancelled() && matrix.cluster && env.RUN_CLUSTER_TESTS == 'true' }}
         env:
           ARTIFACT_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
           ARTIFACT_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}

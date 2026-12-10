@@ -47,8 +47,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          passed=$(gh run list --workflow build.yml --commit "$GITHUB_SHA" --status success --json databaseId \
-            --jq length)
+          passed=$(gh run list --workflow build.yml --event push --branch master --commit "$GITHUB_SHA" --status success \
+            --json databaseId --jq length)
           [ "$passed" -gt 0 ] || { echo "Build has not passed on $GITHUB_SHA"; exit 1; }
       - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
         with:
