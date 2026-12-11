@@ -1,3 +1,4 @@
+@echo off
 REM Licensed to the Apache Software Foundation (ASF) under one
 REM or more contributor license agreements.  See the NOTICE file
 REM distributed with this work for additional information
@@ -20,10 +21,12 @@ REM by Chocolatey in prepare.bat is accessible
 CALL refreshenv
 
 ECHO Building and deploying windows package...
-SET DEPLOY_MAVEN_USERNAME=%REPO_TYPEDB_USERNAME%
-SET DEPLOY_MAVEN_PASSWORD=%REPO_TYPEDB_PASSWORD%
+SET DEPLOY_NUGET_API_KEY=%REPO_NUGET_TOKEN%
 
-git rev-parse HEAD > version_snapshot.txt
-set /p VER=<version_snapshot.txt
-bazel --output_base=C:/b run --config=ci --verbose_failures --define version=%VER% //java:deploy-maven-jni -- snapshot
-IF %errorlevel% NEQ 0 EXIT /b %errorlevel%
+REM rules_dotnet runfiles tree is deep; keep TEMP short to stay under MAX_PATH
+IF NOT EXIST C:\T MKDIR C:\T
+SET TEMP=C:\T
+SET TMP=C:\T
+
+SET /p VER=<VERSION
+CALL bazel --output_base=C:/b run --config=ci --verbose_failures --define version=%VER% //csharp:driver-csharp-runtime-push --compilation_mode=opt -- release || exit /b

@@ -1,0 +1,293 @@
+# Licensed to the Apache Software Foundation (ASF) under one
+# or more contributor license agreements.  See the NOTICE file
+# distributed with this work for additional information
+# regarding copyright ownership.  The ASF licenses this file
+# to you under the Apache License, Version 2.0 (the
+# "License"); you may not use this file except in compliance
+# with the License.  You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+
+name: Build
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-linux-x86_64
+
+jobs:
+  build:
+    name: Build & checkstyle
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - name: Install Python and TypeScript dependencies
+        run: |
+          python3 -m pip install -r python/requirements_dev.txt
+          tool/http-ts/install-deps.sh
+      - name: Build
+        run: |
+          # TODO: Temporarily build only the 3.0-reimplemented drivers:
+          # bazel build --config=ci //...
+          bazel build --config=ci \
+            //c/... \
+            //rust/... \
+            //java/... \
+            //python/... \
+            //http-ts/...
+          # CSharp subpackage parallel builds break due to mutexes somewhere in csharp??
+          bazel build --config=ci //csharp/... --jobs=1
+      - name: Type-check Python
+        run: |
+          mkdir -p "$RUNNER_TEMP/mypycheck"
+          tar --strip-components=1 -xf bazel-bin/python/typedb-driver39.tar.gz -C "$RUNNER_TEMP/mypycheck"
+          cp python/mypy.ini "$RUNNER_TEMP/mypycheck/"
+          cd "$RUNNER_TEMP/mypycheck"
+          python3 -m mypy
+      - name: Checkstyle coverage
+        run: bazel run --config=ci @typedb_dependencies//tool/checkstyle:test-coverage
+      - name: Checkstyle
+        run: bazel test --config=ci $(bazel query 'kind(checkstyle_test, //...)') --test_output=errors
+      - name: Rustfmt
+        run: |
+          bazel test --config=ci $(bazel query 'kind(rustfmt_test, //...)') \
+            --@rules_rust//:rustfmt.toml=//rust:rustfmt_config --test_output=errors
+
+  build-docs:
+    name: Docs
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - name: Install Doxygen
+        run: |
+          curl -fsSL \
+            https://github.com/doxygen/doxygen/releases/download/Release_1_10_0/doxygen-1.10.0.linux.bin.tar.gz |
+            tar -xzO doxygen-1.10.0/bin/doxygen > "$RUNNER_TEMP/doxygen"
+          sudo install -m 755 "$RUNNER_TEMP/doxygen" /usr/local/bin/doxygen
+      - name: Verify docs and READMEs are up to date
+        run: |
+          # TODO: Temporarily update only 3.0 drivers
+          DOCS_DIRS=(
+            "docs/modules/ROOT/partials/rust"
+            "docs/modules/ROOT/partials/java"
+            "docs/modules/ROOT/partials/python"
+            "docs/modules/ROOT/partials/http-ts"
+            "docs/modules/ROOT/partials/c"
+            "docs/modules/ROOT/partials/csharp"
+          )
+          find "${DOCS_DIRS[@]}" -type f ! -name 'api-reference.adoc' -exec rm -f {} \;
+          tool/docs/update.sh
+          git add "${DOCS_DIRS[@]}"
+          git diff --exit-code HEAD "${DOCS_DIRS[@]}" || {
+            echo "Failed to verify docs files: please update it manually and verify the changes"
+            exit 1
+          }
+          tool/docs/update_readme.sh
+          git add .
+          git diff --exit-code || {
+            echo "Failed to verify README files: please update it manually and verify the changes"
+            exit 1
+          }
+
+  test:
+    name: Test ${{ matrix.name }}
+    runs-on: ubuntu-22.04
+    env:
+      # The TypeDB Cluster distribution is private: forks and fork PRs without the secret skip the cluster tests
+      RUN_CLUSTER_TESTS: >-
+        ${{ secrets.REPO_TYPEDB_PASSWORD != ''
+        || (github.repository_owner == 'typedb' && github.event_name == 'push') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: rust unit integration
+            ce: |
+              bazel test --config=ci //rust:typedb_driver_unit_tests --test_output=streamed
+              bazel test --config=ci //rust/tests/integration:all --test_output=streamed --test_arg=--nocapture
+            cluster: |
+              bazel test --config=ci //rust/tests/integration/cluster:test_failover \
+                --test_env=CLUSTER_SERVER_SCRIPT --test_env=ROOT_CA --test_env=CLUSTER_DIR \
+                --test_output=streamed --test_arg=--nocapture
+          - name: rust behaviour core
+            ce: bazel test --config=ci //rust/tests/behaviour/... --test_output=streamed
+          - name: rust behaviour cluster
+            cluster: |
+              bazel test --config=ci //rust/tests/behaviour/... --test_env=ROOT_CA \
+                --//rust/tests/behaviour/config:mode=cluster --test_output=streamed
+          - name: c integration
+            ce: bazel test --config=ci //c/tests/integration:test-driver --test_output=errors
+          - name: java integration
+            ce: bazel test --config=ci //java/test/integration:all --test_output=streamed
+            cluster: |
+              bazel test --config=ci //java/test/integration/cluster:test-failover \
+                --test_env=CLUSTER_SERVER_SCRIPT --test_env=ROOT_CA --test_env=CLUSTER_DIR --test_output=streamed
+          - name: java behaviour core
+            ce: tool/test/test-core.sh //java/test/behaviour/... --test_output=streamed
+          - name: java behaviour cluster
+            cluster: tool/test/test-cluster.sh //java/test/behaviour/... --test_env=ROOT_CA --test_output=streamed
+          - name: python integration
+            ce: bazel test --config=ci //python/tests/integration:all --test_output=streamed
+            cluster: |
+              bazel test --config=ci //python/tests/integration/cluster:test_failover \
+                --test_env=CLUSTER_SERVER_SCRIPT --test_env=ROOT_CA --test_env=CLUSTER_DIR --test_output=streamed
+          - name: python behaviour core
+            ce: tool/test/test-core.sh //python/tests/behaviour/... --test_output=streamed
+          - name: python behaviour cluster
+            cluster: tool/test/test-cluster.sh //python/tests/behaviour/... --test_env=ROOT_CA --test_output=streamed
+          - name: http-ts integration
+            setup: tool/http-ts/install-deps.sh
+            cluster: |
+              bazel test --config=ci //http-ts/tests/integration:cluster-failover \
+                --test_env=CLUSTER_SERVER_SCRIPT --test_env=ROOT_CA --test_env=CLUSTER_DIR --test_output=streamed
+          - name: http-ts behaviour core
+            setup: tool/http-ts/install-deps.sh
+            ce: tool/test/test-core.sh //http-ts/tests/behaviour/... --test_output=streamed
+          - name: http-ts behaviour cluster
+            setup: tool/http-ts/install-deps.sh
+            cluster: |
+              tool/test/test-cluster.sh //http-ts/tests/behaviour/feature:concept-cluster \
+                --test_env=ROOT_CA --test_output=streamed
+              tool/test/test-cluster.sh //http-ts/tests/behaviour/feature:query-cluster \
+                --test_env=ROOT_CA --test_output=streamed
+              tool/test/test-cluster.sh //http-ts/tests/behaviour/feature:user-cluster \
+                --test_env=ROOT_CA --test_output=streamed
+              tool/test/test-cluster.sh //http-ts/tests/behaviour/feature:database-cluster \
+                --test_env=ROOT_CA --test_output=streamed
+              tool/test/test-cluster.sh //http-ts/tests/behaviour/feature:transaction-cluster \
+                --test_env=ROOT_CA --test_output=streamed
+              tool/test/test-cluster.sh //http-ts/tests/behaviour/feature:connection-cluster \
+                --test_env=ROOT_CA --test_output=streamed
+              tool/test/test-cluster.sh //http-ts/tests/behaviour/feature:cluster-cluster \
+                --test_env=ROOT_CA --test_output=streamed
+          - name: csharp integration
+            ce: |
+              bazel test --config=ci //csharp/Test/Integration:all --test_output=streamed
+              bazel test --config=ci //csharp/Test/Integration/Data:all --test_output=streamed
+            cluster: |
+              bazel test --config=ci //csharp/Test/Integration/Cluster:test-failover \
+                --test_env=CLUSTER_SERVER_SCRIPT --test_env=ROOT_CA --test_env=CLUSTER_DIR --test_output=streamed
+          - name: csharp behaviour core
+            ce: tool/test/test-core.sh //csharp/Test/Behaviour/... --test_output=streamed
+          - name: csharp behaviour cluster
+            cluster: tool/test/test-cluster.sh //csharp/Test/Behaviour/... --test_env=ROOT_CA --test_output=streamed
+          # TODO: Re-enable these tests when Node.js/C++ drivers are updated for 3.x
+          # - name: nodejs integration
+          #   setup: |
+          #     bazel build --config=ci //nodejs/...
+          #     cp -rL bazel-bin/nodejs/node_modules nodejs/.
+          #     cp -rL bazel-bin/nodejs/dist nodejs/.
+          #   ce: |
+          #     node nodejs/test/integration/test-concept.js
+          #     node nodejs/test/integration/test-query.js
+          #     node nodejs/test/integration/test-connection-core.js
+          #   cluster: |
+          #     node nodejs/test/integration/test-connection-cloud.js
+          #     node nodejs/test/integration/test-cloud-failover.js
+          # - name: nodejs behaviour core
+          #   ce: |
+          #     tool/test/test-core.sh //nodejs/test/behaviour/connection/database/... --test_output=errors --jobs=1
+          #     tool/test/test-core.sh //nodejs/test/behaviour/connection/session/... --test_output=errors --jobs=1
+          #     tool/test/test-core.sh //nodejs/test/behaviour/connection/transaction/... --test_output=errors --jobs=1
+          #     tool/test/test-core.sh //nodejs/test/behaviour/concept/... --test_output=errors --jobs=1
+          #     tool/test/test-core.sh //nodejs/test/behaviour/driver/query/... --test_output=errors --jobs=1
+          #     tool/test/test-core.sh //nodejs/test/behaviour/query/language/... --test_output=errors --jobs=1
+          # - name: nodejs behaviour cluster
+          #   cluster: |
+          #     tool/test/test-cluster.sh //nodejs/test/behaviour/connection/database/... --test_env=ROOT_CA \
+          #       --test_output=errors --jobs=1
+          #     tool/test/test-cluster.sh //nodejs/test/behaviour/connection/session/... --test_env=ROOT_CA \
+          #       --test_output=errors --jobs=1
+          #     tool/test/test-cluster.sh //nodejs/test/behaviour/connection/transaction/... --test_env=ROOT_CA \
+          #       --test_output=errors --jobs=1
+          #     tool/test/test-cluster.sh //nodejs/test/behaviour/connection/user/... --test_env=ROOT_CA \
+          #       --test_output=errors --jobs=1
+          #     tool/test/test-cluster.sh //nodejs/test/behaviour/concept/... --test_env=ROOT_CA \
+          #       --test_output=errors --jobs=1
+          #     tool/test/test-cluster.sh //nodejs/test/behaviour/driver/query/... --test_env=ROOT_CA \
+          #       --test_output=errors --jobs=1
+          #     tool/test/test-cluster.sh //nodejs/test/behaviour/query/language/... --test_env=ROOT_CA \
+          #       --test_output=errors --jobs=1
+          # - name: cpp integration
+          #   setup: |
+          #     sudo apt-get install -y clang-format-15
+          #     sudo ln -s $(which clang-format-15) /usr/bin/clang-format
+          #   ce: bazel test --config=ci //cpp/test/integration:test-cpp-driver-core --test_output=streamed --jobs=1
+          #   cluster: |
+          #     bazel test --config=ci //cpp/test/integration:test-cpp-driver-cloud --test_env=ROOT_CA \
+          #       --test_output=streamed --jobs=1
+          # - name: cpp behaviour core
+          #   setup: |
+          #     sudo apt-get install -y clang-format-15
+          #     sudo ln -s $(which clang-format-15) /usr/bin/clang-format
+          #   ce: |
+          #     tool/test/test-core.sh //cpp/test/behaviour/connection/database/... --test_output=streamed --jobs=1
+          #     tool/test/test-core.sh //cpp/test/behaviour/connection/session/... --test_output=streamed --jobs=1
+          #     tool/test/test-core.sh //cpp/test/behaviour/connection/transaction/... --test_output=streamed --jobs=1
+          #     tool/test/test-core.sh //cpp/test/behaviour/concept/... --test_output=errors --jobs=1
+          #     tool/test/test-core.sh //cpp/test/behaviour/driver/query/... --test_output=errors
+          #     tool/test/test-core.sh //cpp/test/behaviour/query/language/... --test_output=errors --jobs=1
+          # - name: cpp behaviour cluster
+          #   cluster: |
+          #     tool/test/test-cluster.sh //cpp/test/behaviour/connection/database/... --test_env=ROOT_CA \
+          #       --test_output=streamed --jobs=1
+          #     tool/test/test-cluster.sh //cpp/test/behaviour/connection/session/... --test_env=ROOT_CA \
+          #       --test_output=streamed --jobs=1
+          #     tool/test/test-cluster.sh //cpp/test/behaviour/connection/transaction/... --test_env=ROOT_CA \
+          #       --test_output=streamed --jobs=1
+          #     tool/test/test-cluster.sh //cpp/test/behaviour/connection/user/... --test_env=ROOT_CA \
+          #       --test_output=streamed --jobs=1
+          #     tool/test/test-cluster.sh //cpp/test/behaviour/concept/... --test_env=ROOT_CA \
+          #       --test_output=errors --jobs=1
+          #     tool/test/test-cluster.sh //cpp/test/behaviour/driver/query/... --test_env=ROOT_CA --test_output=errors
+          #     tool/test/test-cluster.sh //cpp/test/behaviour/query/language/... --test_env=ROOT_CA \
+          #       --test_output=errors --jobs=1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - if: matrix.setup
+        run: ${{ matrix.setup }}
+      - name: Test against TypeDB CE
+        if: matrix.ce
+        run: |
+          tool/test/start-core-server.sh
+          ${{ matrix.ce }}
+          tool/test/stop-core-server.sh
+      - name: Test against TypeDB Cluster
+        if: ${{ !cancelled() && matrix.cluster && env.RUN_CLUSTER_TESTS == 'true' }}
+        env:
+          ARTIFACT_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+          ARTIFACT_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+        run: |
+          bazel run --config=ci @typedb_dependencies//distribution/artifact:create-netrc
+          source tool/test/start-cluster-servers.sh 3
+          ${{ matrix.cluster }}
+          tool/test/stop-cluster-servers.sh

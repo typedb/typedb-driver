@@ -2,7 +2,8 @@
 
 # TypeDB Drivers
 
-[![Factory](https://factory.vaticle.com/api/status/typedb/typedb-driver/badge.svg)](https://factory.vaticle.com/typedb/typedb-driver)
+[![Build](https://github.com/typedb/typedb-driver/actions/workflows/build.yml/badge.svg)](https://github.com/typedb/typedb-driver/actions/workflows/build.yml)
+[![Snapshot](https://github.com/typedb/typedb-driver/actions/workflows/snapshot.yml/badge.svg)](https://github.com/typedb/typedb-driver/actions/workflows/snapshot.yml)
 [![Discord](https://img.shields.io/discord/665254494820368395?color=7389D8&label=chat&logo=discord&logoColor=ffffff)](https://typedb.com/discord)
 [![Hosted By: Cloudsmith](https://img.shields.io/badge/OSS%20hosting%20by-cloudsmith-blue?logo=cloudsmith&style=flat)](https://cloudsmith.com)
 

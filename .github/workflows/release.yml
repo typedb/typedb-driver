@@ -1,0 +1,250 @@
+# Licensed to the Apache Software Foundation (ASF) under one
+# or more contributor license agreements.  See the NOTICE file
+# distributed with this work for additional information
+# regarding copyright ownership.  The ASF licenses this file
+# to you under the Apache License, Version 2.0 (the
+# "License"); you may not use this file except in compliance
+# with the License.  You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+
+name: Release
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-linux-x86_64
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-22.04
+    if: github.repository_owner == 'typedb' && github.ref == 'refs/heads/master'
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the build passed on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh run list --workflow build.yml --event push --branch master --commit "$GITHUB_SHA" --status success \
+            --json databaseId --jq length)
+          [ "$passed" -gt 0 ] || { echo "Build has not passed on $GITHUB_SHA"; exit 1; }
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - name: Validate dependencies
+        run: bazel test --config=ci //:release-validate-deps --test_output=streamed
+      - name: Validate release notes
+        env:
+          NOTES_VALIDATE_TOKEN: ${{ secrets.REPO_GITHUB_TOKEN }}
+        run: |
+          bazel run --config=ci @typedb_dependencies//tool/release/notes:validate -- \
+            ${{ github.repository_owner }} ${{ github.event.repository.name }} RELEASE_NOTES_LATEST.md
+
+  native:
+    name: Native ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    needs: validate
+    container: ${{ matrix.container }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x86_64
+            runner: ubuntu-22.04
+            container: amazonlinux@sha256:8ff52854cd5e22cd24fcb18ce14680d43910c4816eaedb4d94d6e5586773407b
+          - platform: linux-arm64
+            runner: ubuntu-22.04-arm
+            container: amazonlinux@sha256:d0cda3bbfec752b73e46311d3c6ab9ee3ebd545d85bd01a4f04a7bdeb29c682a
+          - { platform: mac-x86_64, runner: macos-26-intel, container: null }
+          - { platform: mac-arm64, runner: macos-26, container: null }
+    env:
+      CARGO_BAZEL_GENERATOR_URL: >-
+        https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-${{ matrix.platform }}
+    steps:
+      # Node-based actions cannot run on Amazon Linux 2 (glibc 2.26)
+      - name: Check out in the container
+        if: matrix.container
+        run: |
+          yum install -y git
+          git init -q .
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git fetch -q --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - if: matrix.container
+        uses: ./.github/actions/setup-amazonlinux
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - if: ${{ !matrix.container }}
+        uses: actions/checkout@v4
+      - if: ${{ !matrix.container }}
+        uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - name: Deploy C driver
+        env:
+          DEPLOY_ARTIFACT_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+          DEPLOY_ARTIFACT_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+        run: |
+          bazel run --config=ci --jobs=8 --define version=$(cat VERSION) --compilation_mode=opt \
+            //c:deploy-clib-driver -- release
+      - name: Deploy Python driver
+        env:
+          DEPLOY_PIP_USERNAME: ${{ secrets.REPO_PYPI_USERNAME }}
+          DEPLOY_PIP_PASSWORD: ${{ secrets.REPO_PYPI_PASSWORD }}
+        run: |
+          bazel build --config=ci --jobs=8 --define version=$(cat VERSION) --compilation_mode=opt \
+            //python:deploy-pip39 \
+            //python:deploy-pip310 \
+            //python:deploy-pip311 \
+            //python:deploy-pip312 \
+            //python:deploy-pip313 \
+            //python:deploy-pip314
+          for python in 39 310 311 312 313 314; do
+            bazel run --config=ci --jobs=8 --define version=$(cat VERSION) --compilation_mode=opt \
+              //python:deploy-pip$python -- release
+          done
+      - name: Deploy Java driver native library
+        env:
+          DEPLOY_MAVEN_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+          DEPLOY_MAVEN_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+        run: |
+          bazel run --config=ci --jobs=8 --define version=$(cat VERSION) --compilation_mode=opt \
+            //java:deploy-maven-jni -- release
+      # TODO: Re-enable when the C++ driver is updated for 3.x
+      # - name: Deploy C++ driver
+      #   env:
+      #     DEPLOY_ARTIFACT_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+      #     DEPLOY_ARTIFACT_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+      #   run: |
+      #     bazel run --config=ci --jobs=8 --define version=$(cat VERSION) --compilation_mode=opt \
+      #       //cpp:deploy-cpp-driver -- release
+      - name: Deploy C# driver native library
+        env:
+          DEPLOY_NUGET_API_KEY: ${{ secrets.REPO_NUGET_TOKEN }}
+        run: |
+          bazel run --config=ci --jobs=8 --define version=$(cat VERSION) --compilation_mode=opt \
+            //csharp:driver-csharp-runtime-push -- release
+
+  windows:
+    name: Native windows-x86_64
+    runs-on: windows-2022
+    needs: validate
+    env:
+      CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-win-x86_64
+    defaults:
+      run:
+        shell: cmd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - run: .github\windows\prepare.bat
+      - run: .github\windows\clib\deploy_release.bat
+        env:
+          REPO_TYPEDB_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+          REPO_TYPEDB_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+      - run: .github\windows\python\deploy_release.bat
+        env:
+          REPO_PYPI_USERNAME: ${{ secrets.REPO_PYPI_USERNAME }}
+          REPO_PYPI_PASSWORD: ${{ secrets.REPO_PYPI_PASSWORD }}
+      - run: .github\windows\java\deploy_release.bat
+        env:
+          REPO_TYPEDB_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+          REPO_TYPEDB_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+      # TODO: Re-enable when the C++ driver is updated for 3.x
+      # - run: .github\windows\cpp\deploy_release.bat
+      #   env:
+      #     REPO_TYPEDB_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+      #     REPO_TYPEDB_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+      - run: .github\windows\csharp\deploy_release.bat
+        env:
+          REPO_NUGET_TOKEN: ${{ secrets.REPO_NUGET_TOKEN }}
+
+  any:
+    name: Platform-independent
+    runs-on: ubuntu-22.04
+    needs: [native, windows]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - name: Deploy Rust driver
+        env:
+          DEPLOY_CRATE_TOKEN: ${{ secrets.REPO_CRATES_TOKEN }}
+        run: |
+          bazel run --config=ci --jobs=8 --define version=$(cat VERSION) --compilation_mode=opt \
+            //rust:deploy_crate -- release
+      - name: Deploy Java driver
+        env:
+          DEPLOY_MAVEN_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+          DEPLOY_MAVEN_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+        run: |
+          bazel run --config=ci --jobs=8 --define version=$(cat VERSION) --compilation_mode=opt \
+            //java:deploy-maven -- release
+      - name: Deploy TypeScript HTTP driver
+        env:
+          DEPLOY_NPM_TOKEN: ${{ secrets.REPO_NPM_TOKEN }}
+        run: |
+          tool/http-ts/install-deps.sh
+          bazel run --config=ci --define version=$(cat VERSION) --compilation_mode=opt //http-ts:deploy-npm -- release
+      # TODO: Re-enable when the Node.js driver is updated for 3.x
+      # - name: Deploy Node.js driver
+      #   env:
+      #     DEPLOY_NPM_TOKEN: ${{ secrets.REPO_NPM_TOKEN }}
+      #   run: |
+      #     bazel run --config=ci --jobs=8 --define version=$(cat VERSION) --compilation_mode=opt \
+      #       //nodejs:deploy-npm -- release
+
+  dotnet-any:
+    name: Platform-independent C#
+    runs-on: ubuntu-22.04
+    needs: [native, windows]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - name: Deploy C# driver
+        env:
+          DEPLOY_NUGET_API_KEY: ${{ secrets.REPO_NUGET_TOKEN }}
+        run: |
+          bazel run --config=ci --jobs=8 --define version=$(cat VERSION) --compilation_mode=opt \
+            //csharp:driver-csharp-push -- release
+
+  deploy-github:
+    name: Deploy GitHub release
+    runs-on: ubuntu-22.04
+    needs: [native, windows, any, dotnet-any]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.REPO_GITHUB_TOKEN }}
+        run: |
+          version=$(cat VERSION)
+          gh release create "$version" --target "$GITHUB_SHA" --title "TypeDB Driver $version" \
+            --notes-file RELEASE_NOTES_LATEST.md

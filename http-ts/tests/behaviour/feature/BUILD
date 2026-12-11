@@ -26,6 +26,16 @@ checkstyle_test(
 
 # Creates both -core and -cluster test targets
 typedb_behaviour_http_ts_test(
+    name = "database",
+    features = ["@typedb_behaviour//connection:database.feature"],
+)
+
+typedb_behaviour_http_ts_test(
+    name = "transaction",
+    features = ["@typedb_behaviour//connection:transaction.feature"],
+)
+
+typedb_behaviour_http_ts_test(
     name = "query",
     features = ["@typedb_behaviour//driver:query.feature"],
 )
