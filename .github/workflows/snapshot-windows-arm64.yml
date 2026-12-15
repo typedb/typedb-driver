@@ -39,7 +39,7 @@ jobs:
     env:
       # Bazel 8.9.0 embeds a JDK with the fix for Windows ARM64 hangs (bazelbuild/bazel#28520)
       USE_BAZEL_VERSION: 8.9.0
-      CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-win-x86_64
+      # No CARGO_BAZEL_GENERATOR_URL: Bazel can't delete the emulated x64 cargo-bazel after running it, so rules_rust builds a native one
     defaults:
       run:
         shell: cmd
