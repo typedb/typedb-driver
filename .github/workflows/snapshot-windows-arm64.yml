@@ -37,6 +37,8 @@ jobs:
       matrix:
         language: [clib, python, java, csharp]
     env:
+      # Bazel 8.9.0 embeds a JDK with the fix for Windows ARM64 hangs (bazelbuild/bazel#28520)
+      USE_BAZEL_VERSION: 8.9.0
       CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-win-x86_64
     defaults:
       run:
@@ -52,6 +54,10 @@ jobs:
           REPO_TYPEDB_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
           REPO_TYPEDB_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
         run: .github\windows\${{ matrix.language }}\deploy_snapshot.bat
-      - name: Print Bazel server log
+      - name: Print Bazel server logs
         if: failure()
-        run: IF EXIST C:\b\server\jvm.out TYPE C:\b\server\jvm.out
+        shell: pwsh
+        run: |
+          Get-Content C:\b\server\jvm.out -ErrorAction SilentlyContinue
+          Get-ChildItem C:\b -Filter 'java.log*' -ErrorAction SilentlyContinue | Get-Content -Tail 150
+          Get-ChildItem C:\b, $env:GITHUB_WORKSPACE -Recurse -Depth 2 -Filter 'hs_err_pid*.log' -ErrorAction SilentlyContinue | Get-Content
