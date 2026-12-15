@@ -52,3 +52,6 @@ jobs:
           REPO_TYPEDB_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
           REPO_TYPEDB_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
         run: .github\windows\${{ matrix.language }}\deploy_snapshot.bat
+      - name: Print Bazel server log
+        if: failure()
+        run: IF EXIST C:\b\server\jvm.out TYPE C:\b\server\jvm.out
