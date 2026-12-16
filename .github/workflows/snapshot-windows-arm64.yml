@@ -61,3 +61,114 @@ jobs:
           Get-Content C:\b\server\jvm.out -ErrorAction SilentlyContinue
           Get-ChildItem C:\b -Filter 'java.log*' -ErrorAction SilentlyContinue | Get-Content -Tail 150
           Get-ChildItem C:\b, $env:GITHUB_WORKSPACE -Recurse -Depth 2 -Filter 'hs_err_pid*.log' -ErrorAction SilentlyContinue | Get-Content
+
+  platform-independent:
+    name: Platform-independent
+    runs-on: ubuntu-22.04
+    if: github.repository_owner == 'typedb'
+    env:
+      CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-linux-x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - name: Deploy Java driver
+        env:
+          DEPLOY_MAVEN_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+          DEPLOY_MAVEN_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+        run: bazel run --config=ci --jobs=8 --define version=$GITHUB_SHA //java:deploy-maven -- snapshot
+      - name: Deploy C# driver
+        env:
+          DEPLOY_NUGET_API_KEY: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+        run: bazel run --config=ci --jobs=8 --define version=$GITHUB_SHA //csharp:driver-csharp-push -- snapshot
+
+  test-windows-arm64:
+    name: Test windows-arm64
+    runs-on: windows-11-arm
+    needs: [windows-arm64, platform-independent]
+    env:
+      # A typedb-server-windows-arm64 snapshot from typedb's github-actions-windows-arm branch
+      TYPEDB_SERVER_VERSION: 259ab288a2edddf1a7f334e7dca17e05fab198c6
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          architecture: arm64
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: "21"
+          architecture: aarch64
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "6.0.x"
+      - name: Start TypeDB server
+        id: server
+        run: |
+          $v = $env:TYPEDB_SERVER_VERSION
+          Invoke-WebRequest "https://repo.typedb.com/public/public-snapshot/raw/names/typedb-server-windows-arm64/versions/$v/typedb-server-windows-arm64-$v.zip" -OutFile typedb-server.zip
+          Expand-Archive typedb-server.zip -DestinationPath .
+          Start-Process -FilePath "typedb-server-windows-arm64-$v\server\typedb_server_bin.exe" `
+            -ArgumentList '--development-mode.enabled=true', '--server.http.enabled=false' `
+            -RedirectStandardOutput typedb-server.out.log -RedirectStandardError typedb-server.err.log
+          foreach ($i in 1..60) {
+            try { (New-Object Net.Sockets.TcpClient('127.0.0.1', 1729)).Close(); exit 0 } catch { Start-Sleep -Seconds 1 }
+          }
+          Write-Error "TypeDB server did not start listening on port 1729"
+      - name: Test Python driver
+        if: ${{ !cancelled() && steps.server.outcome == 'success' }}
+        run: |
+          python -c "import platform; print(platform.machine())"
+          python -m pip install --extra-index-url https://repo.typedb.com/public/public-snapshot/python/simple "typedb-driver==0.0.0+$env:GITHUB_SHA"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cd python/tests/deployment
+          python -m unittest test
+      - name: Test Java driver
+        if: ${{ !cancelled() && steps.server.outcome == 'success' }}
+        run: |
+          java -XshowSettings:properties -version 2>&1 | Select-String 'os.arch'
+          choco install maven --limit-output --yes --no-progress
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Import-Module "$env:ChocolateyInstall\helpers\chocolateyProfile.psm1"
+          refreshenv
+          # Only the windows-arm64 JNI jar is published at this version
+          $exclusions = 'linux-arm64', 'linux-x86_64', 'macosx-arm64', 'macosx-x86_64', 'windows-x86_64' |
+            ForEach-Object { "<exclusion><groupId>com.typedb</groupId><artifactId>typedb-driver-jni-$_</artifactId></exclusion>" }
+          (Get-Content java\test\deployment\pom.xml) -replace '<version>DRIVER_JAVA_VERSION_MARKER</version>',
+            "<version>0.0.0-$env:GITHUB_SHA</version><exclusions>$($exclusions -join '')</exclusions>" |
+            Set-Content java\test\deployment\pom.xml
+          cd java\test\deployment
+          mvn --batch-mode test
+      - name: Test C# driver
+        if: ${{ !cancelled() && steps.server.outcome == 'success' }}
+        run: |
+          # Only the win-arm64 runtime package is published at this version
+          $csproj = 'csharp\Test\Deployment\NugetApplicationTest.csproj'
+          (Get-Content $csproj) -notmatch 'TypeDB\.Driver\.Pinvoke\.' `
+            -replace '(<PackageReference Include="TypeDB.Driver" .*)', "`$1`n    <PackageReference Include=`"TypeDB.Driver.Pinvoke.win-arm64`" Version=`"[DRIVER_CSHARP_VERSION_MARKER]`" />" `
+            -replace 'DRIVER_CSHARP_VERSION_MARKER', "0.0.0-$env:GITHUB_SHA" |
+            Set-Content $csproj
+          Get-Content $csproj | Select-String 'PackageReference'
+          cd csharp\Test\Deployment
+          dotnet run NugetApplicationTest.csproj
+      - name: Test C driver
+        if: ${{ !cancelled() && steps.server.outcome == 'success' }}
+        run: |
+          $v = $env:GITHUB_SHA
+          Invoke-WebRequest "https://repo.typedb.com/public/public-snapshot/raw/names/typedb-driver-clib-windows-arm64/versions/$v/typedb-driver-clib-windows-arm64-$v.zip" -OutFile clib.zip
+          Expand-Archive clib.zip -DestinationPath .
+          $assembly = "$PWD\typedb-driver-clib-windows-arm64-$v"
+          cmake -S c\tests\assembly -B test_assembly_clib -A ARM64 "-DTYPEDB_ASSEMBLY=$assembly"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build test_assembly_clib --config Release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:PATH = "$assembly\lib;$env:PATH"
+          test_assembly_clib\Release\test_assembly.exe
+      - name: Print TypeDB server logs
+        if: failure()
+        run: Get-Content typedb-server.out.log, typedb-server.err.log -ErrorAction SilentlyContinue
