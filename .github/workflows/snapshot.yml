@@ -29,9 +29,6 @@ defaults:
   run:
     shell: bash
 
-env:
-  CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-linux-x86_64
-
 jobs:
   native:
     name: Native ${{ matrix.platform }}
@@ -180,11 +177,15 @@ jobs:
             //csharp:driver-csharp-runtime-push -- snapshot
 
   windows:
-    name: Native windows-x86_64
-    runs-on: windows-2022
+    name: Native ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
     if: github.repository_owner == 'typedb'
-    env:
-      CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-win-x86_64
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: windows-x86_64, runner: windows-2022 }
+          - { platform: windows-arm64, runner: windows-11-arm }
     defaults:
       run:
         shell: cmd
@@ -222,6 +223,8 @@ jobs:
     name: Platform-independent
     runs-on: ubuntu-22.04
     needs: [native, windows]
+    env:
+      CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-linux-x86_64
     steps:
       - uses: actions/checkout@v4
       - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
@@ -254,6 +257,8 @@ jobs:
     name: Platform-independent C#
     runs-on: ubuntu-22.04
     needs: [native, windows]
+    env:
+      CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-linux-x86_64
     steps:
       - uses: actions/checkout@v4
       - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
@@ -322,11 +327,15 @@ jobs:
           tool/test/stop-core-server.sh
 
   test-windows:
-    name: Test windows-x86_64
-    runs-on: windows-2022
+    name: Test ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
     needs: [windows, any, dotnet-any]
-    env:
-      CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-win-x86_64
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: windows-x86_64, runner: windows-2022 }
+          - { platform: windows-arm64, runner: windows-11-arm }
     defaults:
       run:
         shell: cmd
