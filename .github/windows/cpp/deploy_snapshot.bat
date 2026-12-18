@@ -1,4 +1,3 @@
-@echo off
 REM Licensed to the Apache Software Foundation (ASF) under one
 REM or more contributor license agreements.  See the NOTICE file
 REM distributed with this work for additional information
@@ -24,6 +23,6 @@ ECHO Building and deploying windows package...
 SET DEPLOY_ARTIFACT_USERNAME=%REPO_TYPEDB_USERNAME%
 SET DEPLOY_ARTIFACT_PASSWORD=%REPO_TYPEDB_PASSWORD%
 
-SET /p VER=<VERSION
-bazel --output_base=C:\b run --config=ci --verbose_failures --define version=%VER% //cpp:deploy-windows-x86_64-zip --compilation_mode=opt -- release
-IF %errorlevel% NEQ 0 EXIT /b %errorlevel%
+git rev-parse HEAD > version_snapshot.txt || exit /b
+set /p VER=<version_snapshot.txt
+CALL bazel --output_base=C:\b run --config=ci --verbose_failures --define version=%VER% //cpp:deploy-windows-x86_64-zip --compilation_mode=opt -- snapshot || exit /b
