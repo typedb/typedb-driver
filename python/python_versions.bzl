@@ -63,6 +63,13 @@ python_versions = [
         "libpython": "@python_3_14//:libpython",
         "suffix": "314",
     },
+    {
+        "name": "python315",
+        "python_version": "3.15",
+        "python_headers": "@python_3_15//:python_headers",
+        "libpython": "@python_3_15//:libpython",
+        "suffix": "315",
+    },
 ]
 
 def register_all_toolchains():
