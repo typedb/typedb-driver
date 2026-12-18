@@ -48,3 +48,6 @@ IF %errorlevel% NEQ 0 EXIT /b %errorlevel%
 
 bazel --output_base=C:\b run --config=ci --verbose_failures --define version=%VER% //python:deploy-pip314 -- snapshot
 IF %errorlevel% NEQ 0 EXIT /b %errorlevel%
+
+bazel --output_base=C:\b run --config=ci --verbose_failures --define version=%VER% //python:deploy-pip315 -- snapshot
+IF %errorlevel% NEQ 0 EXIT /b %errorlevel%

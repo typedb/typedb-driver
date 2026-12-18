@@ -145,13 +145,14 @@ commands:
           export DEPLOY_PIP_PASSWORD=$REPO_TYPEDB_PASSWORD
           bazel build --config=ci --jobs=8 --define version=$(git rev-parse HEAD) \
             //python:deploy-pip39  //python:deploy-pip310 //python:deploy-pip311  \
-            //python:deploy-pip312 //python:deploy-pip313 //python:deploy-pip314
+            //python:deploy-pip312 //python:deploy-pip313 //python:deploy-pip314 //python:deploy-pip315
           bazel run --config=ci --jobs=8 --define version=$(git rev-parse HEAD) //python:deploy-pip39 -- snapshot
           bazel run --config=ci --jobs=8 --define version=$(git rev-parse HEAD) //python:deploy-pip310 -- snapshot
           bazel run --config=ci --jobs=8 --define version=$(git rev-parse HEAD) //python:deploy-pip311 -- snapshot
           bazel run --config=ci --jobs=8 --define version=$(git rev-parse HEAD) //python:deploy-pip312 -- snapshot
           bazel run --config=ci --jobs=8 --define version=$(git rev-parse HEAD) //python:deploy-pip313 -- snapshot
           bazel run --config=ci --jobs=8 --define version=$(git rev-parse HEAD) //python:deploy-pip314 -- snapshot
+          bazel run --config=ci --jobs=8 --define version=$(git rev-parse HEAD) //python:deploy-pip315 -- snapshot
 
   test-pip-snapshot-unix:
     steps:
@@ -191,13 +192,14 @@ commands:
           export DEPLOY_PIP_PASSWORD=$REPO_PYPI_PASSWORD
           bazel build --config=ci --jobs=8 --define version=$(cat VERSION) \
             //python:deploy-pip39  //python:deploy-pip310 //python:deploy-pip311  \
-            //python:deploy-pip312 //python:deploy-pip313 //python:deploy-pip314
+            //python:deploy-pip312 //python:deploy-pip313 //python:deploy-pip314 //python:deploy-pip315
           bazel run --config=ci --jobs=8 --define version=$(cat VERSION) //python:deploy-pip39 --compilation_mode=opt -- release
           bazel run --config=ci --jobs=8 --define version=$(cat VERSION) //python:deploy-pip310 --compilation_mode=opt -- release
           bazel run --config=ci --jobs=8 --define version=$(cat VERSION) //python:deploy-pip311 --compilation_mode=opt -- release
           bazel run --config=ci --jobs=8 --define version=$(cat VERSION) //python:deploy-pip312 --compilation_mode=opt -- release
           bazel run --config=ci --jobs=8 --define version=$(cat VERSION) //python:deploy-pip313 --compilation_mode=opt -- release
           bazel run --config=ci --jobs=8 --define version=$(cat VERSION) //python:deploy-pip314 --compilation_mode=opt -- release
+          bazel run --config=ci --jobs=8 --define version=$(cat VERSION) //python:deploy-pip315 --compilation_mode=opt -- release
 
 
   #########################
