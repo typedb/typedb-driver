@@ -36,6 +36,17 @@ bazel_dep(name = "protobuf", version = "35.0", repo_name = "com_google_protobuf"
 
 # gRPC dependencies
 bazel_dep(name = "grpc", version = "1.69.0")
+# Drop Python 3.9 and 3.10, which have no Windows ARM64 interpreters, from these modules' pip hubs
+single_version_override(
+    module_name = "grpc",
+    version = "1.69.0",
+    patches = ["//patches:grpc-python-versions.patch"],
+)
+single_version_override(
+    module_name = "protoc-gen-validate",
+    version = "1.0.4.bcr.2",
+    patches = ["//patches:protoc-gen-validate-python-versions.patch"],
+)
 bazel_dep(name = "rules_proto_grpc", version = "5.0.1")
 
 # C++ test dependencies
@@ -52,14 +63,14 @@ bazel_dep(name = "typedb_bazel_distribution", version = "0.0.0")
 git_override(
     module_name = "typedb_bazel_distribution",
     remote = "https://github.com/typedb/bazel-distribution",
-    commit = "2c4ca1ecc120833323e9323b130ae4c647f8468f",
+    commit = "fc408ecc207030e3b39f69d684f09ad105a77ad3",
 )
 
 bazel_dep(name = "typedb_dependencies", version = "0.0.0")
 git_override(
     module_name = "typedb_dependencies",
     remote = "https://github.com/typedb/dependencies",
-    commit = "8e7827c7c0c10b557bb74485cba93eae635621e5",
+    commit = "6bc8f5f7f4606b11ef6efc349dd39247c4b4acc3",
 )
 
 bazel_dep(name = "typedb_protocol", version = "0.0.0")
@@ -121,6 +132,7 @@ rust.toolchain(
     versions = ["1.93.0"],
     extra_target_triples = [
         "aarch64-apple-darwin",
+        "aarch64-pc-windows-msvc",
         "aarch64-unknown-linux-gnu",
         "x86_64-apple-darwin",
         "x86_64-pc-windows-msvc",
@@ -253,7 +265,7 @@ native_artifact_files.artifact(
     name = "typedb_artifact",
     group_name = "typedb-all-{platform}",
     artifact_name = "typedb-all-{platform}-{version}.{ext}",
-    tag = "3.15.0-rc1",
+    commit = "0ce8250f660c37d121549f47474a7d45f8375270",
 )
 native_artifact_files.artifact(
     name = "typedb_cluster_artifact",
@@ -270,6 +282,7 @@ use_repo(
     "typedb_artifact_mac-x86_64",
     "typedb_artifact_mac-arm64",
     "typedb_artifact_windows-x86_64",
+    "typedb_artifact_windows-arm64",
 )
 
 use_repo(

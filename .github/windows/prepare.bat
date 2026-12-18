@@ -23,8 +23,10 @@ call refreshenv
 REM shorten the workspace name so that we can avoid the long path restriction
 git apply .github\windows\git.patch || exit /b
 
-REM install dependencies needed for build
-choco install .github\windows\dependencies.config  --limit-output --yes --no-progress || exit /b
+REM install dependencies needed for build; on ARM64, the image's native JDK serves the Java tests instead
+IF /I NOT "%PROCESSOR_ARCHITECTURE%"=="ARM64" (
+    choco install .github\windows\dependencies.config  --limit-output --yes --no-progress || exit /b
+)
 
 REM permanently set variables for Bazel build
 SETX BAZEL_SH "C:\Program Files\Git\usr\bin\bash.exe"

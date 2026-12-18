@@ -30,9 +30,6 @@ defaults:
   run:
     shell: bash
 
-env:
-  CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-linux-x86_64
-
 jobs:
   validate:
     name: Validate
@@ -41,6 +38,8 @@ jobs:
     permissions:
       contents: read
       actions: read
+    env:
+      CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-linux-x86_64
     steps:
       - uses: actions/checkout@v4
       - name: Check that the build passed on this commit
@@ -148,11 +147,18 @@ jobs:
             //csharp:driver-csharp-runtime-push -- release
 
   windows:
-    name: Native windows-x86_64
-    runs-on: windows-2022
+    name: Native ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
     needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: windows-x86_64, runner: windows-2022 }
+          # Bazel 8.9.0 fixes hangs on Windows ARM64 (bazelbuild/bazel#28520)
+          - { platform: windows-arm64, runner: windows-11-arm, bazel-version: 8.9.0 }
     env:
-      CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-win-x86_64
+      USE_BAZEL_VERSION: ${{ matrix.bazel-version }}
     defaults:
       run:
         shell: cmd
@@ -187,6 +193,8 @@ jobs:
     name: Platform-independent
     runs-on: ubuntu-22.04
     needs: [native, windows]
+    env:
+      CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-linux-x86_64
     steps:
       - uses: actions/checkout@v4
       - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
@@ -223,6 +231,8 @@ jobs:
     name: Platform-independent C#
     runs-on: ubuntu-22.04
     needs: [native, windows]
+    env:
+      CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-linux-x86_64
     steps:
       - uses: actions/checkout@v4
       - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master

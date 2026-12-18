@@ -15,6 +15,7 @@ If you aim to build a platform-independent package, reference all the needed run
 <PackageReference Include="TypeDB.Driver.Pinvoke.linux-x64" Version={VERSION} />
 <PackageReference Include="TypeDB.Driver.Pinvoke.linux-arm64" Version={VERSION} />
 <PackageReference Include="TypeDB.Driver.Pinvoke.win-x64" Version={VERSION} />
+<PackageReference Include="TypeDB.Driver.Pinvoke.win-arm64" Version={VERSION} />
 ```
 
 See [Examples](#examples) and [API Reference](#api-reference) to set up your first application with the TypeDB driver.

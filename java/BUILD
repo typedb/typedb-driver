@@ -73,6 +73,7 @@ assemble_maven(
            "com.typedb:typedb-driver-jni-macosx-arm64:{pom_version}",
            "com.typedb:typedb-driver-jni-macosx-x86_64:{pom_version}",
            "com.typedb:typedb-driver-jni-windows-x86_64:{pom_version}",
+           "com.typedb:typedb-driver-jni-windows-arm64:{pom_version}",
         ])
     }
 )
@@ -99,6 +100,7 @@ swig_native_java_library(
         "@typedb_bazel_distribution//platform:is_mac_arm64": "macosx-arm64",
         "@typedb_bazel_distribution//platform:is_mac_x86_64": "macosx-x86_64",
         "@typedb_bazel_distribution//platform:is_windows_x86_64": "windows-x86_64",
+        "@typedb_bazel_distribution//platform:is_windows_arm64": "windows-arm64",
     },
 )
 
