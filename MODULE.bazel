@@ -27,7 +27,7 @@ bazel_dep(name = "bazel_skylib", version = "1.7.1")
 bazel_dep(name = "rules_cc", version = "0.0.17")
 bazel_dep(name = "rules_java", version = "8.6.2")
 bazel_dep(name = "rules_jvm_external", version = "6.6")
-bazel_dep(name = "rules_python", version = "2.3.2")
+bazel_dep(name = "rules_python", version = "2.5.2")
 bazel_dep(name = "rules_kotlin", version = "2.0.0", repo_name = "io_bazel_rules_kotlin")
 bazel_dep(name = "rules_pkg", version = "1.0.1")
 bazel_dep(name = "rules_proto", version = "7.1.0")
@@ -36,17 +36,6 @@ bazel_dep(name = "protobuf", version = "35.0", repo_name = "com_google_protobuf"
 
 # gRPC dependencies
 bazel_dep(name = "grpc", version = "1.69.0")
-# Drop Python 3.9 and 3.10, which have no Windows ARM64 interpreters, from these modules' pip hubs
-single_version_override(
-    module_name = "grpc",
-    version = "1.69.0",
-    patches = ["//patches:grpc-python-versions.patch"],
-)
-single_version_override(
-    module_name = "protoc-gen-validate",
-    version = "1.0.4.bcr.2",
-    patches = ["//patches:protoc-gen-validate-python-versions.patch"],
-)
 bazel_dep(name = "rules_proto_grpc", version = "5.0.1")
 
 # C++ test dependencies
@@ -70,7 +59,7 @@ bazel_dep(name = "typedb_dependencies", version = "0.0.0")
 git_override(
     module_name = "typedb_dependencies",
     remote = "https://github.com/typedb/dependencies",
-    commit = "6bc8f5f7f4606b11ef6efc349dd39247c4b4acc3",
+    commit = "1a6838db591be093902aa2ac89e2436ad136d381",
 )
 
 bazel_dep(name = "typedb_protocol", version = "0.0.0")
