@@ -83,6 +83,7 @@ swig_native_nuget_pack(
         "@typedb_bazel_distribution//platform:is_linux_arm64": "linux-arm64",
         "@typedb_bazel_distribution//platform:is_linux_x86_64": "linux-x64",
         "@typedb_bazel_distribution//platform:is_windows_x86_64": "win-x64",
+        "@typedb_bazel_distribution//platform:is_windows_arm64": "win-arm64",
     },
 )
 

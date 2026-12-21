@@ -19,8 +19,11 @@ REM under the License.
 choco install 7zip.portable --limit-output --yes --no-progress || exit /b
 CALL refreshenv
 
-CALL bazel --output_base=C:\b build --config=ci @typedb_artifact_windows-x86_64//file || exit /b
-powershell -Command "Copy-Item -Path (Get-ChildItem -Path bazel-typedb-driver\external\*typedb_artifact_windows-x86_64\file\typedb-all-windows*) -Destination typedb-all-windows.zip" || exit /b
+SET PLATFORM=windows-x86_64
+IF /I "%PROCESSOR_ARCHITECTURE%"=="ARM64" SET PLATFORM=windows-arm64
+
+CALL bazel --output_base=C:\b build --config=ci @typedb_artifact_%PLATFORM%//file || exit /b
+powershell -Command "Copy-Item -Path (Get-ChildItem -Path bazel-typedb-driver\external\*typedb_artifact_%PLATFORM%\file\typedb-all-windows*) -Destination typedb-all-windows.zip" || exit /b
 7z x typedb-all-windows.zip || exit /b
 IF EXIST typedb-all-windows RD /S /Q typedb-all-windows || exit /b
 powershell -Command "Move-Item -Path typedb-all-windows-* -Destination typedb-all-windows" || exit /b
@@ -33,6 +36,6 @@ CALL dotnet run NugetApplicationTest.csproj
 SET IS_ERROR=%ERRORLEVEL%
 
 REM kill typedb server
-wmic process where "commandline like '%%typedb%%'" delete
+taskkill /F /IM typedb_server_bin.exe
 
 EXIT %IS_ERROR%

@@ -25,4 +25,4 @@ SET DEPLOY_ARTIFACT_USERNAME=%REPO_TYPEDB_USERNAME%
 SET DEPLOY_ARTIFACT_PASSWORD=%REPO_TYPEDB_PASSWORD%
 
 SET /p VER=<VERSION
-CALL bazel --output_base=C:\b run --config=ci --verbose_failures --define version=%VER% //c:deploy-windows-x86_64-zip --compilation_mode=opt -- release || exit /b
+CALL bazel --output_base=C:\b run --config=ci --verbose_failures --define version=%VER% //c:deploy-clib-driver --compilation_mode=opt -- release || exit /b

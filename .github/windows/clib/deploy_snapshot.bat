@@ -25,4 +25,4 @@ SET DEPLOY_ARTIFACT_PASSWORD=%REPO_TYPEDB_PASSWORD%
 
 git rev-parse HEAD > version_snapshot.txt || exit /b
 set /p VER=<version_snapshot.txt
-CALL bazel --output_base=C:\b run --config=ci --verbose_failures --define version=%VER% //c:deploy-windows-x86_64-zip --compilation_mode=opt -- snapshot || exit /b
+CALL bazel --output_base=C:\b run --config=ci --verbose_failures --define version=%VER% //c:deploy-clib-driver --compilation_mode=opt -- snapshot || exit /b

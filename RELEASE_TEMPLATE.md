@@ -58,6 +58,7 @@ Documentation: https://typedb.com/docs/drivers/csharp/overview
     <PackageReference Include="TypeDB.Driver.Pinvoke.win-x64" Version="{version}" />
     <PackageReference Include="TypeDB.Driver.Pinvoke.osx-arm64" Version="{version}" />
     <PackageReference Include="TypeDB.Driver.Pinvoke.linux-arm64" Version="{version}" />
+    <PackageReference Include="TypeDB.Driver.Pinvoke.win-arm64" Version="{version}" />
 </ItemGroup>
 ```
 

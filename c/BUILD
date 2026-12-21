@@ -28,7 +28,7 @@ load("@typedb_dependencies//distribution:deployment.bzl", "deployment")
 load("@rules_pkg//:pkg.bzl", "pkg_tar", "pkg_zip")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "pkg_filegroup")
 load("@typedb_bazel_distribution//platform:constraints.bzl", "constraint_linux_arm64", "constraint_linux_x86_64",
-     "constraint_mac_arm64", "constraint_mac_x86_64", "constraint_win_x86_64")
+     "constraint_mac_arm64", "constraint_mac_x86_64", "constraint_win_arm64", "constraint_win_x86_64")
 load("//c:docs_structure.bzl", "dir_mapping", "force_file")
 load("//tool/docs:c/rules.bzl", "doxygen_c_to_adoc")
 load("//tool/docs:examples/rules.bzl", "test_to_example", "update_markdown_example")
@@ -161,6 +161,15 @@ pkg_zip(
     target_compatible_with = constraint_win_x86_64,
 )
 
+pkg_zip(
+    name = "assemble-windows-arm64-zip",
+    srcs = [":package-typedb-driver-clib"],
+    package_dir = "typedb-driver-clib-windows-arm64-{version}",
+    out = "typedb-driver-clib-windows-arm64.zip",
+    package_variables = "//:driver-version-vars",
+    target_compatible_with = constraint_win_arm64,
+)
+
 # Deployment to repo.typedb.com
 deploy_artifact(
     name = "deploy-linux-arm64-targz",
@@ -207,6 +216,15 @@ deploy_artifact(
     snapshot = deployment['artifact']['snapshot']['upload'],
 )
 
+deploy_artifact(
+    name = "deploy-windows-arm64-zip",
+    target = ":assemble-windows-arm64-zip",
+    artifact_group = "typedb-driver-clib-windows-arm64",
+    artifact_name = "typedb-driver-clib-windows-arm64-{version}.zip",
+    release = deployment['artifact']['release']['upload'],
+    snapshot = deployment['artifact']['snapshot']['upload'],
+)
+
 alias(
     name = "assemble-clib-driver",
     actual = select({
@@ -214,7 +232,8 @@ alias(
         "@typedb_bazel_distribution//platform:is_linux_x86_64" : ":assemble-linux-x86_64-targz",
         "@typedb_bazel_distribution//platform:is_mac_arm64" : ":assemble-mac-arm64-zip",
         "@typedb_bazel_distribution//platform:is_mac_x86_64" : ":assemble-mac-x86_64-zip",
-        "@typedb_bazel_distribution//platform:is_windows_x86_64" : ":assemble-windows-x86_64-zip"
+        "@typedb_bazel_distribution//platform:is_windows_x86_64" : ":assemble-windows-x86_64-zip",
+        "@typedb_bazel_distribution//platform:is_windows_arm64" : ":assemble-windows-arm64-zip"
     })
 )
 
@@ -225,7 +244,8 @@ alias(
         "@typedb_bazel_distribution//platform:is_linux_x86_64" : ":deploy-linux-x86_64-targz",
         "@typedb_bazel_distribution//platform:is_mac_arm64" : ":deploy-mac-arm64-zip",
         "@typedb_bazel_distribution//platform:is_mac_x86_64" : ":deploy-mac-x86_64-zip",
-        "@typedb_bazel_distribution//platform:is_windows_x86_64" : ":deploy-windows-x86_64-zip"
+        "@typedb_bazel_distribution//platform:is_windows_x86_64" : ":deploy-windows-x86_64-zip",
+        "@typedb_bazel_distribution//platform:is_windows_arm64" : ":deploy-windows-arm64-zip"
     })
 )
 
