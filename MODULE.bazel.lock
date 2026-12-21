@@ -1,5 +1,5 @@
 {
-  "lockFileVersion": 24,
+  "lockFileVersion": 28,
   "registryFileHashes": {
     "https://bcr.bazel.build/bazel_registry.json": "8a28e4aff06ee60aed2a8c281907fb8bcbf3b753c91fb5a5c57da3215d5b3497",
     "https://bcr.bazel.build/modules/abseil-cpp/20210324.2/MODULE.bazel": "7cd0312e064fde87c8d1cd79ba06c876bd23630c83466e9500321be55c96ace2",
@@ -360,11 +360,13 @@
   "moduleExtensions": {
     "@@aspect_bazel_lib+//lib:extensions.bzl%toolchains": {
       "general": {
-        "bzlTransitiveDigest": "Xu+4u+Y+E/+xGIHIX5zdvA+426FLnEZOiXt8qd2L8xM=",
+        "bzlTransitiveDigest": "LsY23aSK2e8HnZxfzcj5rGPo4dTFrNi3FWmOWhMJWzs=",
         "usagesDigest": "XtDVB4mNLUewF/wONBgUueZr1sG0OIWFTJy8rMAnL0Y=",
-        "recordedFileInputs": {},
-        "recordedDirentsInputs": {},
-        "envVariables": {},
+        "recordedInputs": [
+          "REPO_MAPPING:aspect_bazel_lib+,aspect_bazel_lib aspect_bazel_lib+",
+          "REPO_MAPPING:aspect_bazel_lib+,bazel_skylib bazel_skylib+",
+          "REPO_MAPPING:aspect_bazel_lib+,bazel_tools bazel_tools"
+        ],
         "generatedRepoSpecs": {
           "copy_directory_darwin_amd64": {
             "repoRuleId": "@@aspect_bazel_lib+//lib/private:copy_directory_toolchain.bzl%copy_directory_platform_repo",
@@ -747,33 +749,16 @@
               "build_file_content": "load(\"@local_config_platform//:constraints.bzl\", \"HOST_CONSTRAINTS\")\nload(\"@aspect_bazel_lib//lib/private:bats_toolchain.bzl\", \"bats_toolchain\")\nload(\"@aspect_bazel_lib//lib:copy_to_directory.bzl\", \"copy_to_directory\")\n\ncopy_to_directory(\n    name = \"core\",\n    hardlink = \"on\",\n    srcs = glob([\n        \"lib/**\",\n        \"libexec/**\"\n    ]) + [\"bin/bats\"],\n    out = \"bats-core\",\n)\n\nbats_toolchain(\n    name = \"toolchain\",\n    core = \":core\",\n    libraries = [\"@bats_support//:support\", \"@bats_assert//:assert\", \"@bats_file//:file\"]\n)\n\ntoolchain(\n    name = \"bats_toolchain\",\n    exec_compatible_with = HOST_CONSTRAINTS,\n    toolchain = \":toolchain\",\n    toolchain_type = \"@aspect_bazel_lib//lib:bats_toolchain_type\",\n)\n"
             }
           }
-        },
-        "recordedRepoMappingEntries": [
-          [
-            "aspect_bazel_lib+",
-            "aspect_bazel_lib",
-            "aspect_bazel_lib+"
-          ],
-          [
-            "aspect_bazel_lib+",
-            "bazel_skylib",
-            "bazel_skylib+"
-          ],
-          [
-            "aspect_bazel_lib+",
-            "bazel_tools",
-            "bazel_tools"
-          ]
-        ]
+        }
       }
     },
     "@@aspect_rules_ts+//ts:extensions.bzl%ext": {
       "general": {
-        "bzlTransitiveDigest": "eElhS7M7sbjWaoklqpFSskS7FDCguj60PFwCGtkDLKY=",
+        "bzlTransitiveDigest": "8exHrGPE++7n3lgPc9OcAJgyLh/e0mKarWRT4/biRYw=",
         "usagesDigest": "+hS4SdRYTyMwVVS0eXYe7T1DJL8J/mE29mz19O3s2KM=",
-        "recordedFileInputs": {},
-        "recordedDirentsInputs": {},
-        "envVariables": {},
+        "recordedInputs": [
+          "REPO_MAPPING:aspect_rules_ts+,bazel_tools bazel_tools"
+        ],
         "generatedRepoSpecs": {
           "npm_typescript": {
             "repoRuleId": "@@aspect_rules_ts+//ts/private:npm_repositories.bzl%http_archive_version",
@@ -791,39 +776,29 @@
               ]
             }
           }
-        },
-        "recordedRepoMappingEntries": [
-          [
-            "aspect_rules_ts+",
-            "bazel_tools",
-            "bazel_tools"
-          ]
-        ]
+        }
       }
     },
     "@@rules_android+//rules/android_sdk_repository:rule.bzl%android_sdk_repository_extension": {
       "general": {
         "bzlTransitiveDigest": "+rMrzIrv7sImYmkbXJYv+gFpTJQ79X3MpwwMLI2A+oA=",
         "usagesDigest": "iEGI2aNDMkHt9LXCdViLNUUOslpiVj2DrevWWXZEFnU=",
-        "recordedFileInputs": {},
-        "recordedDirentsInputs": {},
-        "envVariables": {},
+        "recordedInputs": [],
         "generatedRepoSpecs": {
           "androidsdk": {
             "repoRuleId": "@@rules_android+//rules/android_sdk_repository:rule.bzl%_android_sdk_repository",
             "attributes": {}
           }
-        },
-        "recordedRepoMappingEntries": []
+        }
       }
     },
     "@@rules_dotnet+//dotnet:extensions.bzl%dotnet": {
       "general": {
-        "bzlTransitiveDigest": "X2wO7CG0ORd7g5s3i6sCjwVQC7gepYxVhhExOTGgfjY=",
+        "bzlTransitiveDigest": "cUeV3xBND8pIxvxL/eRDsh6zp04SBIMYN+wVF9XEsRg=",
         "usagesDigest": "WvATE8LGNRI+rZXLRAR2Wf9E4/l4TVasjaFU1+C0rFg=",
-        "recordedFileInputs": {},
-        "recordedDirentsInputs": {},
-        "envVariables": {},
+        "recordedInputs": [
+          "REPO_MAPPING:rules_dotnet+,bazel_tools bazel_tools"
+        ],
         "generatedRepoSpecs": {
           "dotnet_x86_64-apple-darwin": {
             "repoRuleId": "@@rules_dotnet+//dotnet:repositories.bzl%dotnet_repositories",
@@ -873,23 +848,17 @@
               "user_repository_name": "dotnet"
             }
           }
-        },
-        "recordedRepoMappingEntries": [
-          [
-            "rules_dotnet+",
-            "bazel_tools",
-            "bazel_tools"
-          ]
-        ]
+        }
       }
     },
     "@@rules_foreign_cc+//foreign_cc:extensions.bzl%tools": {
       "general": {
-        "bzlTransitiveDigest": "Zyhrp9ZD1OkHXRpL1OG37IUnUmkiGpNNHJeqFTQ8aAM=",
+        "bzlTransitiveDigest": "EfR586lB/lmZFa58pSmlVnaNfNAmOQE3QfLAUiU7YLc=",
         "usagesDigest": "9LXdVp01HkdYQT8gYPjYLO6VLVJHo9uFfxWaU1ymiRE=",
-        "recordedFileInputs": {},
-        "recordedDirentsInputs": {},
-        "envVariables": {},
+        "recordedInputs": [
+          "REPO_MAPPING:rules_foreign_cc+,bazel_tools bazel_tools",
+          "REPO_MAPPING:rules_foreign_cc+,rules_foreign_cc rules_foreign_cc+"
+        ],
         "generatedRepoSpecs": {
           "rules_foreign_cc_framework_toolchain_linux": {
             "repoRuleId": "@@rules_foreign_cc+//foreign_cc/private/framework:toolchain.bzl%framework_toolchain_repository",
@@ -1182,28 +1151,14 @@
               "tool": "ninja"
             }
           }
-        },
-        "recordedRepoMappingEntries": [
-          [
-            "rules_foreign_cc+",
-            "bazel_tools",
-            "bazel_tools"
-          ],
-          [
-            "rules_foreign_cc+",
-            "rules_foreign_cc",
-            "rules_foreign_cc+"
-          ]
-        ]
+        }
       }
     },
     "@@rules_nodejs+//nodejs:extensions.bzl%node": {
       "general": {
         "bzlTransitiveDigest": "rphcryfYrOY/P3emfTskC/GY5YuHcwMl2B2ncjaM8lY=",
         "usagesDigest": "2D2IHF2rb+QOuFbBZpqosNkVLiFtX96MLiX577arqEg=",
-        "recordedFileInputs": {},
-        "recordedDirentsInputs": {},
-        "envVariables": {},
+        "recordedInputs": [],
         "generatedRepoSpecs": {
           "nodejs_linux_amd64": {
             "repoRuleId": "@@rules_nodejs+//nodejs:repositories.bzl%_nodejs_repositories",
@@ -1314,17 +1269,17 @@
               "user_node_repository_name": "nodejs"
             }
           }
-        },
-        "recordedRepoMappingEntries": []
+        }
       }
     },
     "@@rules_python+//python/uv:uv.bzl%uv": {
       "general": {
-        "bzlTransitiveDigest": "DafUArm1CsjJZcemT0FvUq9rUch+pq38+JqfOBJCpm8=",
+        "bzlTransitiveDigest": "+9d3Xk+XLM+3cS8xVHR6XRn3dYpPmBavXbfU8v/qtnc=",
         "usagesDigest": "L3N4SM/V2B+19qn+nxXwA6j50ZDHvoKsdsifoTeMSWQ=",
-        "recordedFileInputs": {},
-        "recordedDirentsInputs": {},
-        "envVariables": {},
+        "recordedInputs": [
+          "REPO_MAPPING:rules_python+,bazel_tools bazel_tools",
+          "REPO_MAPPING:rules_python+,platforms platforms"
+        ],
         "generatedRepoSpecs": {
           "uv": {
             "repoRuleId": "@@rules_python+//python/uv/private:uv_toolchains_repo.bzl%uv_toolchains_repo",
@@ -1344,28 +1299,24 @@
               "toolchain_target_settings": {}
             }
           }
-        },
-        "recordedRepoMappingEntries": [
-          [
-            "rules_python+",
-            "bazel_tools",
-            "bazel_tools"
-          ],
-          [
-            "rules_python+",
-            "platforms",
-            "platforms"
-          ]
-        ]
+        }
       }
     },
     "@@rules_rust+//rust/private:internal_extensions.bzl%i": {
       "general": {
-        "bzlTransitiveDigest": "61BKraYJi10CD07CybvZrHl2LQusnXL8kq9wT0V3jxQ=",
+        "bzlTransitiveDigest": "xRnuCrC5yO6o/7WMhDGefdPjV9o712DEAKUEQr26FPQ=",
         "usagesDigest": "kJVy8EznFW/5SwQOfq//BRUjQR1mZoBubYLHuDNIXZM=",
-        "recordedFileInputs": {},
-        "recordedDirentsInputs": {},
-        "envVariables": {},
+        "recordedInputs": [
+          "REPO_MAPPING:rules_rust+,bazel_skylib bazel_skylib+",
+          "REPO_MAPPING:rules_rust+,bazel_tools bazel_tools",
+          "REPO_MAPPING:rules_rust+,rrra__anyhow-1.0.71 rules_rust++i+rrra__anyhow-1.0.71",
+          "REPO_MAPPING:rules_rust+,rrra__clap-4.3.11 rules_rust++i+rrra__clap-4.3.11",
+          "REPO_MAPPING:rules_rust+,rrra__env_logger-0.10.0 rules_rust++i+rrra__env_logger-0.10.0",
+          "REPO_MAPPING:rules_rust+,rrra__itertools-0.11.0 rules_rust++i+rrra__itertools-0.11.0",
+          "REPO_MAPPING:rules_rust+,rrra__log-0.4.19 rules_rust++i+rrra__log-0.4.19",
+          "REPO_MAPPING:rules_rust+,rrra__serde-1.0.171 rules_rust++i+rrra__serde-1.0.171",
+          "REPO_MAPPING:rules_rust+,rrra__serde_json-1.0.102 rules_rust++i+rrra__serde_json-1.0.102"
+        ],
         "generatedRepoSpecs": {
           "rules_rust_tinyjson": {
             "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
@@ -2088,63 +2039,16 @@
           "explicitRootModuleDirectDevDeps": [],
           "useAllRepos": "NO",
           "reproducible": false
-        },
-        "recordedRepoMappingEntries": [
-          [
-            "rules_rust+",
-            "bazel_skylib",
-            "bazel_skylib+"
-          ],
-          [
-            "rules_rust+",
-            "bazel_tools",
-            "bazel_tools"
-          ],
-          [
-            "rules_rust+",
-            "rrra__anyhow-1.0.71",
-            "rules_rust++i+rrra__anyhow-1.0.71"
-          ],
-          [
-            "rules_rust+",
-            "rrra__clap-4.3.11",
-            "rules_rust++i+rrra__clap-4.3.11"
-          ],
-          [
-            "rules_rust+",
-            "rrra__env_logger-0.10.0",
-            "rules_rust++i+rrra__env_logger-0.10.0"
-          ],
-          [
-            "rules_rust+",
-            "rrra__itertools-0.11.0",
-            "rules_rust++i+rrra__itertools-0.11.0"
-          ],
-          [
-            "rules_rust+",
-            "rrra__log-0.4.19",
-            "rules_rust++i+rrra__log-0.4.19"
-          ],
-          [
-            "rules_rust+",
-            "rrra__serde-1.0.171",
-            "rules_rust++i+rrra__serde-1.0.171"
-          ],
-          [
-            "rules_rust+",
-            "rrra__serde_json-1.0.102",
-            "rules_rust++i+rrra__serde_json-1.0.102"
-          ]
-        ]
+        }
       }
     },
     "@@typedb_dependencies+//library/maven:maven_extension.bzl%maven": {
       "general": {
         "bzlTransitiveDigest": "IpHT8ELY4NYAu4/ZrlB9T41Pl90PKHy4aWpZECETZUc=",
         "usagesDigest": "BHT9usY+FFeF9NUmPptszFvRZNYmp0lu2P5Fo0U4sMo=",
-        "recordedFileInputs": {},
-        "recordedDirentsInputs": {},
-        "envVariables": {},
+        "recordedInputs": [
+          "REPO_MAPPING:typedb_dependencies+,rules_jvm_external rules_jvm_external+"
+        ],
         "generatedRepoSpecs": {
           "typedb_maven": {
             "repoRuleId": "@@rules_jvm_external+//private/rules:coursier.bzl%coursier_fetch",
@@ -2207,14 +2111,7 @@
               "version_conflict_policy": "pinned"
             }
           }
-        },
-        "recordedRepoMappingEntries": [
-          [
-            "typedb_dependencies+",
-            "rules_jvm_external",
-            "rules_jvm_external+"
-          ]
-        ]
+        }
       }
     }
   },
@@ -4678,5 +4575,6 @@
       },
       "fact_version": "v2"
     }
-  }
+  },
+  "factsVersions": {}
 }

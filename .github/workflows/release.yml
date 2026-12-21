@@ -155,10 +155,7 @@ jobs:
       matrix:
         include:
           - { platform: windows-x86_64, runner: windows-2022 }
-          # Bazel 8.9.0 fixes hangs on Windows ARM64 (bazelbuild/bazel#28520)
-          - { platform: windows-arm64, runner: windows-11-arm, bazel-version: 8.9.0 }
-    env:
-      USE_BAZEL_VERSION: ${{ matrix.bazel-version }}
+          - { platform: windows-arm64, runner: windows-11-arm }
     defaults:
       run:
         shell: cmd
