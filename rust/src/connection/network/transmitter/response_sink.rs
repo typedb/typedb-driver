@@ -42,7 +42,6 @@ pub(super) enum ResponseSink<T> {
 pub(super) enum StreamResponse<T> {
     Result(Result<T>),
     Continue(RequestID),
-    // A stream whose channel closes without this marker has been interrupted
     Done,
 }
 

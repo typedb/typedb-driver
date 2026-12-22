@@ -312,6 +312,10 @@ public class Parameters {
             this.message = message;
         }
 
+        public boolean hasMessage() {
+            return !message.isEmpty();
+        }
+
         public void check(Runnable function) {
             int attempts = clusterMode ? RETRY_ATTEMPTS : 1;
 

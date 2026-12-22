@@ -73,7 +73,7 @@ bazel_dep(name = "typedb_behaviour", version = "0.0.0")
 git_override(
     module_name = "typedb_behaviour",
     remote = "https://github.com/typedb/typedb-behaviour",
-    commit = "073a0f05f29b6c563c5afd52dd1997ce41a8729a",
+    commit = "6e270bf3c0d71eab567d4cc6825f6be8e8506d1a",
 )
 
 # Rust rules need typedb_dependencies for patching

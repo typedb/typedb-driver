@@ -50,7 +50,11 @@ use super::oneshot_blocking as oneshot;
 use super::response_sink::{ResponseSink, StreamResponse};
 use crate::{
     Error,
-    common::{Callback, Promise, RequestID, Result, box_promise, error::ConnectionError, stream::Stream},
+    common::{
+        Callback, Promise, RequestID, Result, box_promise,
+        error::ConnectionError,
+        stream::{NetworkStream, Stream},
+    },
     connection::{
         message::{QueryResponse, TransactionRequest, TransactionResponse},
         network::proto::{FromProto, IntoProto, TryFromProto},
@@ -228,7 +232,7 @@ impl TransactionTransmitter {
             .send((req, Some(ResponseSink::Streamed(res_part_sink))))
             .map_err(|_| ConnectionError::TransactionIsClosed)?;
         Ok(TransactionResponseStream {
-            response_source: recv,
+            responses: NetworkStream::new(recv),
             request_sink: self.request_sink.clone(),
             error: self.error.clone(),
             background_runtime: Arc::downgrade(&self.background_runtime),
@@ -349,7 +353,7 @@ fn closed_error(error: &RwLock<Option<Error>>, background_runtime: Option<&Backg
 }
 
 struct TransactionResponseStream {
-    response_source: UnboundedReceiver<StreamResponse<TransactionResponse>>,
+    responses: NetworkStream<StreamResponse<TransactionResponse>>,
     request_sink: UnboundedSender<(TransactionRequest, Option<ResponseSink<TransactionResponse>>)>,
     error: Arc<RwLock<Option<Error>>>,
     background_runtime: Weak<BackgroundRuntime>,
@@ -357,7 +361,6 @@ struct TransactionResponseStream {
 }
 
 impl TransactionResponseStream {
-    // Returns the next item of the stream, if the response produces one
     fn process_response(
         &mut self,
         response: Option<StreamResponse<TransactionResponse>>,
@@ -393,7 +396,7 @@ impl Iterator for TransactionResponseStream {
 
     fn next(&mut self) -> Option<Self::Item> {
         while !self.is_finished {
-            let response = self.response_source.blocking_recv();
+            let response = self.responses.next();
             if let Some(result) = self.process_response(response) {
                 return Some(result);
             }
@@ -409,7 +412,7 @@ impl Stream for TransactionResponseStream {
     fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
         let this = self.get_mut();
         while !this.is_finished {
-            let response = ready!(this.response_source.poll_recv(cx));
+            let response = ready!(this.responses.poll_next_unpin(cx));
             if let Some(result) = this.process_response(response) {
                 return Poll::Ready(Some(result));
             }
@@ -458,17 +461,6 @@ impl ResponseCollector {
         self.callbacks.write().unwrap().insert(request_id, callback);
     }
 
-    fn remove(&self, request_id: &RequestID) -> Option<ResponseSink<TransactionResponse>> {
-        self.callbacks.write().unwrap().remove(request_id)
-    }
-
-    fn fail(&self, request_id: &RequestID, error: ConnectionError) {
-        error!("{error}");
-        if let Some(sink) = self.remove(request_id) {
-            sink.error(error);
-        }
-    }
-
     async fn collect(&self, message: transaction::Server) {
         match message.server {
             Some(Server::Res(res)) => self.collect_res(res),
@@ -507,42 +499,46 @@ impl ResponseCollector {
         let request_id = res_part.req_id.clone().into();
 
         match res_part.res_part {
-            Some(ResPart::QueryRes(query_res)) => match TransactionResponse::try_from_proto(query_res) {
-                Ok(response) => match self.callbacks.read().unwrap().get(&request_id) {
-                    Some(sink) => sink.send_result(Ok(response)),
-                    None => error!("{}", ConnectionError::UnknownRequestId { request_id }),
-                },
-                Err(err) => {
-                    error!("{}", err);
-                    match self.remove(&request_id) {
-                        Some(sink) => sink.error(err),
-                        None => error!("{}", ConnectionError::UnknownRequestId { request_id }),
+            Some(ResPart::QueryRes(query_res)) => match self.callbacks.read().unwrap().get(&request_id) {
+                Some(sink) => {
+                    let response = TransactionResponse::try_from_proto(query_res);
+                    if let Err(err) = &response {
+                        self.callbacks.write().unwrap().remove(&request_id);
+                        error!("{}", err);
                     }
+                    sink.send_result(response)
                 }
+                _ => error!("{}", ConnectionError::UnknownRequestId { request_id }),
             },
             Some(ResPart::StreamRes(stream_res)) => match stream_res.state {
-                None => self.fail(
-                    &request_id,
-                    ConnectionError::MissingResponseField { field: "transaction.res_part.res_part.stream_res.state" },
-                ),
+                None => {
+                    self.callbacks.write().unwrap().remove(&request_id);
+                    error!(
+                        "{}",
+                        ConnectionError::MissingResponseField {
+                            field: "transaction.res_part.res_part.stream_res.state"
+                        }
+                    )
+                }
                 Some(state) => match state {
                     State::Continue(_) => match self.callbacks.read().unwrap().get(&request_id) {
                         Some(sink) => sink.send_continuable(request_id),
                         None => error!("{}", ConnectionError::UnknownRequestId { request_id: request_id.clone() }),
                     },
                     State::Done(_) => {
-                        if let Some(sink) = self.remove(&request_id) {
+                        if let Some(sink) = self.callbacks.write().unwrap().remove(&request_id) {
                             sink.finish_stream();
                         }
                     }
-                    State::Error(error) => match self.remove(&request_id) {
+                    State::Error(error) => match self.callbacks.write().unwrap().remove(&request_id) {
                         Some(sink) => sink.finish(Ok(TransactionResponse::Query(QueryResponse::from_proto(error)))),
                         None => error!("{}", ConnectionError::UnknownRequestId { request_id }),
                     },
                 },
             },
             None => {
-                self.fail(&request_id, ConnectionError::MissingResponseField { field: "transaction.res_part.res_part" })
+                self.callbacks.write().unwrap().remove(&request_id);
+                error!("{}", ConnectionError::MissingResponseField { field: "transaction.res_part.res_part" })
             }
         }
     }

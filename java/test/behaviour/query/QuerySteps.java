@@ -44,6 +44,7 @@ import com.typedb.driver.api.concept.type.Type;
 import com.typedb.driver.api.concept.value.Value;
 import com.typedb.driver.common.Duration;
 import com.typedb.driver.common.Promise;
+import com.typedb.driver.common.exception.TypeDBDriverException;
 import com.typedb.driver.test.behaviour.config.Parameters;
 import com.typedb.driver.test.behaviour.util.FunctorEncoder;
 import io.cucumber.java.en.Given;
@@ -60,6 +61,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
@@ -998,8 +1000,15 @@ public class QuerySteps {
                 .map(futureAnswer -> futureAnswer.thenAcceptAsync(answer -> {
                     ConceptRowIterator iterator = answer.asConceptRows();
                     mayError.check(() -> {
-                        for (int i = 0; i < count; i++) {
-                            iterator.next();
+                        try {
+                            for (int i = 0; i < count; i++) {
+                                if (!iterator.hasNext()) throw new NoSuchElementException();
+                                iterator.next();
+                            }
+                        } catch (TypeDBDriverException e) {
+                            // Without an error message, the expected failure is running out of rows
+                            if (!mayError.hasMessage()) throw new AssertionError(e);
+                            throw e;
                         }
                     });
                 }, threadPool))
