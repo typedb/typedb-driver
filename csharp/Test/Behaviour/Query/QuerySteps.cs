@@ -1149,7 +1149,6 @@ namespace TypeDB.Driver.Test.Behaviour
         public void ConcurrentlyGetAnswersOfTypeqlQuery(int count, DocString query)
         {
             ClearConcurrentAnswers();
-            ClearAnswers();
 
             var tasks = new Task<IQueryAnswer>[count];
             for (int i = 0; i < count; i++)

@@ -47,6 +47,7 @@ import com.typedb.driver.common.Promise;
 import com.typedb.driver.common.exception.TypeDBDriverException;
 import com.typedb.driver.test.behaviour.config.Parameters;
 import com.typedb.driver.test.behaviour.util.FunctorEncoder;
+import io.cucumber.java.After;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -105,6 +106,16 @@ public class QuerySteps {
         queryAnswer = null;
         collectedRows = null;
         collectedDocuments = null;
+    }
+
+    private void clearConcurrentAnswers() {
+        queryAnswersParallel = null;
+    }
+
+    @After
+    public void after() {
+        clearAnswers();
+        clearConcurrentAnswers();
     }
 
     private void collectAnswerIfNeeded() {
@@ -906,7 +917,7 @@ public class QuerySteps {
     @Given("concurrently get answers of typeql read query {integer} times")
     @Given("concurrently get answers of typeql schema query {integer} times")
     public void concurrently_get_answers_of_typeql_query_count_times(int count, String query) {
-        clearAnswers();
+        clearConcurrentAnswers();
         queryAnswersParallel = new ArrayList<>();
 
         for (int i = 0; i < count; i++) {

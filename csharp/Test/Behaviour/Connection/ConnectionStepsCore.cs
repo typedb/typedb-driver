@@ -43,11 +43,8 @@ namespace TypeDB.Driver.Test.Behaviour
             // Reset query-level state between scenarios.
             // These static fields persist across scenarios and must be cleared.
             _queryOptions = null;
-            _queryAnswer = null;
-            _collectedRows = null;
-            _collectedDocuments = null;
-            _concurrentAnswers = null;
-            _concurrentRowStreams = null;
+            ClearAnswers();
+            ClearConcurrentAnswers();
         }
 
         public override IDriver CreateDefaultTypeDBDriver()
