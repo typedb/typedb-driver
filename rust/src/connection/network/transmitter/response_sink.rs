@@ -51,10 +51,10 @@ impl<T: Debug> ResponseSink<T> {
             #[cfg(not(feature = "sync"))]
             Self::AsyncOneShot(sink) => sink.send(response).map_err(|_| InternalError::SendError.into()),
             Self::BlockingOneShot(sink) => sink.send(response).map_err(Error::from),
-            Self::Streamed(sink) => sink
-                .send(StreamResponse::Result(response))
-                .and_then(|()| sink.send(StreamResponse::Done))
-                .map_err(Error::from),
+            Self::Streamed(_) => {
+                self.send_result(response);
+                return self.finish_stream();
+            }
         };
         match result {
             Err(Error::Internal(err @ InternalError::SendError)) => debug!("ResponseSink::finish - {err}"),
