@@ -60,7 +60,6 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
@@ -102,11 +101,6 @@ public class QuerySteps {
 
     private void clearAnswers() {
         queryAnswer = null;
-        if (queryAnswersParallel != null) {
-            CompletableFuture.allOf(queryAnswersParallel.toArray(CompletableFuture[]::new)).join();
-            queryAnswersParallel = null;
-        }
-
         collectedRows = null;
         collectedDocuments = null;
     }
@@ -1000,24 +994,14 @@ public class QuerySteps {
 
     @Given("concurrently process {integer} row(s) from answers{may_error}")
     public void concurrently_process_count_rows_from_answers(int count, Parameters.MayError mayError) {
-        queryAnswersParallel = new ArrayList<>();
-
-        List<CompletableFuture<Object>> jobs = queryAnswersParallel.stream()
-                .map(futureAnswer -> futureAnswer.thenComposeAsync(answer -> {
+        List<CompletableFuture<Void>> jobs = queryAnswersParallel.stream()
+                .map(futureAnswer -> futureAnswer.thenAcceptAsync(answer -> {
                     ConceptRowIterator iterator = answer.asConceptRows();
-                    List<ConceptRow> rows = new ArrayList<>();
-
-                    for (int i = 0; i < count; i++) {
-                        try {
-                            rows.add(iterator.next());
-                        } catch (NoSuchElementException e) {
-                            mayError.check(() -> {
-                                throw e;
-                            });
+                    mayError.check(() -> {
+                        for (int i = 0; i < count; i++) {
+                            iterator.next();
                         }
-                    }
-
-                    return null;
+                    });
                 }, threadPool))
                 .collect(Collectors.toList());
 

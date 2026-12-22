@@ -19,17 +19,18 @@
 
 use std::{
     collections::HashMap,
-    sync::{Arc, RwLock},
+    sync::{Arc, RwLock, Weak},
     thread::sleep,
     time::Duration,
 };
 #[cfg(not(feature = "sync"))]
-use std::{future::Future, pin::Pin};
+use std::{
+    pin::Pin,
+    task::{Context, Poll, ready},
+};
 
 use crossbeam::{atomic::AtomicCell, channel::Sender};
 use futures::StreamExt;
-#[cfg(not(feature = "sync"))]
-use futures::TryStreamExt;
 use prost::Message;
 #[cfg(not(feature = "sync"))]
 use tokio::sync::oneshot::channel as oneshot;
@@ -49,11 +50,7 @@ use super::oneshot_blocking as oneshot;
 use super::response_sink::{ResponseSink, StreamResponse};
 use crate::{
     Error,
-    common::{
-        Callback, Promise, RequestID, Result, box_promise,
-        error::ConnectionError,
-        stream::{NetworkStream, Stream},
-    },
+    common::{Callback, Promise, RequestID, Result, box_promise, error::ConnectionError, stream::Stream},
     connection::{
         message::{QueryResponse, TransactionRequest, TransactionResponse},
         network::proto::{FromProto, IntoProto, TryFromProto},
@@ -106,7 +103,7 @@ impl TransactionTransmitter {
     }
 
     pub(in crate::connection) fn is_open(&self) -> bool {
-        self.is_open.load()
+        self.is_open.load() && self.background_runtime.is_open()
     }
 
     pub(in crate::connection) fn shutdown_sink(&self) -> &UnboundedSender<()> {
@@ -230,55 +227,17 @@ impl TransactionTransmitter {
         self.request_sink
             .send((req, Some(ResponseSink::Streamed(res_part_sink))))
             .map_err(|_| ConnectionError::TransactionIsClosed)?;
-        let movable_sink = self.request_sink.clone();
-        Ok(NetworkStream::new(recv).filter_map(move |response| {
-            let moveable_sink = movable_sink.clone();
-            Self::process_response(response, moveable_sink)
-        }))
-    }
-
-    #[cfg(not(feature = "sync"))]
-    fn process_response(
-        response: StreamResponse<TransactionResponse>,
-        sink: UnboundedSender<(TransactionRequest, Option<ResponseSink<TransactionResponse>>)>,
-    ) -> Pin<Box<impl Future<Output = Option<Result<TransactionResponse>>>>> {
-        Box::pin(async move {
-            match response {
-                StreamResponse::Result(result) => Some(result),
-                StreamResponse::Continue(request_id) => {
-                    match sink.send((TransactionRequest::Stream { request_id }, None)) {
-                        Ok(_) => None,
-                        Err(_) => Some(Err(ConnectionError::TransactionIsClosed.into())),
-                    }
-                }
-            }
+        Ok(TransactionResponseStream {
+            response_source: recv,
+            request_sink: self.request_sink.clone(),
+            error: self.error.clone(),
+            background_runtime: Arc::downgrade(&self.background_runtime),
+            is_finished: false,
         })
     }
 
-    #[cfg(feature = "sync")]
-    pub(super) fn process_response(
-        response: StreamResponse<TransactionResponse>,
-        sink: UnboundedSender<(TransactionRequest, Option<ResponseSink<TransactionResponse>>)>,
-    ) -> Option<Result<TransactionResponse>> {
-        match response {
-            StreamResponse::Result(result) => Some(result),
-            StreamResponse::Continue(request_id) => {
-                match sink.send((TransactionRequest::Stream { request_id }, None)) {
-                    Ok(_) => None,
-                    Err(_) => Some(Err(ConnectionError::TransactionIsClosed.into())),
-                }
-            }
-        }
-    }
-
     fn error(&self) -> Error {
-        match self.error.read().unwrap().as_ref() {
-            Some(err) => err.clone(),
-            None => {
-                debug!("Transaction is closed with no message.");
-                ConnectionError::TransactionIsClosed.into()
-            }
-        }
+        closed_error(&self.error, Some(&self.background_runtime))
     }
 
     async fn start_workers(
@@ -377,6 +336,88 @@ impl TransactionTransmitter {
     }
 }
 
+fn closed_error(error: &RwLock<Option<Error>>, background_runtime: Option<&BackgroundRuntime>) -> Error {
+    if let Some(err) = error.read().unwrap().as_ref() {
+        return err.clone();
+    }
+    if background_runtime.is_some_and(BackgroundRuntime::is_open) {
+        debug!("Transaction is closed with no message.");
+        ConnectionError::TransactionIsClosed.into()
+    } else {
+        ConnectionError::ServerConnectionIsClosed.into()
+    }
+}
+
+struct TransactionResponseStream {
+    response_source: UnboundedReceiver<StreamResponse<TransactionResponse>>,
+    request_sink: UnboundedSender<(TransactionRequest, Option<ResponseSink<TransactionResponse>>)>,
+    error: Arc<RwLock<Option<Error>>>,
+    background_runtime: Weak<BackgroundRuntime>,
+    is_finished: bool,
+}
+
+impl TransactionResponseStream {
+    // Returns the next item of the stream, if the response produces one
+    fn process_response(
+        &mut self,
+        response: Option<StreamResponse<TransactionResponse>>,
+    ) -> Option<Result<TransactionResponse>> {
+        match response {
+            Some(StreamResponse::Result(result)) => {
+                self.is_finished = result.is_err();
+                Some(result)
+            }
+            Some(StreamResponse::Continue(request_id)) => {
+                match self.request_sink.send((TransactionRequest::Stream { request_id }, None)) {
+                    Ok(_) => None,
+                    Err(_) => Some(Err(self.interrupt())),
+                }
+            }
+            Some(StreamResponse::Done) => {
+                self.is_finished = true;
+                None
+            }
+            None => Some(Err(self.interrupt())),
+        }
+    }
+
+    fn interrupt(&mut self) -> Error {
+        self.is_finished = true;
+        closed_error(&self.error, self.background_runtime.upgrade().as_deref())
+    }
+}
+
+#[cfg(feature = "sync")]
+impl Iterator for TransactionResponseStream {
+    type Item = Result<TransactionResponse>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        while !self.is_finished {
+            let response = self.response_source.blocking_recv();
+            if let Some(result) = self.process_response(response) {
+                return Some(result);
+            }
+        }
+        None
+    }
+}
+
+#[cfg(not(feature = "sync"))]
+impl Stream for TransactionResponseStream {
+    type Item = Result<TransactionResponse>;
+
+    fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        let this = self.get_mut();
+        while !this.is_finished {
+            let response = ready!(this.response_source.poll_recv(cx));
+            if let Some(result) = this.process_response(response) {
+                return Poll::Ready(Some(result));
+            }
+        }
+        Poll::Ready(None)
+    }
+}
+
 #[derive(Default)]
 struct TransactionRequestBuffer {
     reqs: Vec<transaction::Req>,
@@ -417,6 +458,17 @@ impl ResponseCollector {
         self.callbacks.write().unwrap().insert(request_id, callback);
     }
 
+    fn remove(&self, request_id: &RequestID) -> Option<ResponseSink<TransactionResponse>> {
+        self.callbacks.write().unwrap().remove(request_id)
+    }
+
+    fn fail(&self, request_id: &RequestID, error: ConnectionError) {
+        error!("{error}");
+        if let Some(sink) = self.remove(request_id) {
+            sink.error(error);
+        }
+    }
+
     async fn collect(&self, message: transaction::Server) {
         match message.server {
             Some(Server::Res(res)) => self.collect_res(res),
@@ -455,49 +507,42 @@ impl ResponseCollector {
         let request_id = res_part.req_id.clone().into();
 
         match res_part.res_part {
-            Some(ResPart::QueryRes(query_res)) => match self.callbacks.read().unwrap().get(&request_id) {
-                Some(sink) => {
-                    let response = TransactionResponse::try_from_proto(query_res);
-                    if let Err(err) = &response {
-                        self.callbacks.write().unwrap().remove(&request_id);
-                        error!("{}", err);
+            Some(ResPart::QueryRes(query_res)) => match TransactionResponse::try_from_proto(query_res) {
+                Ok(response) => match self.callbacks.read().unwrap().get(&request_id) {
+                    Some(sink) => sink.send_result(Ok(response)),
+                    None => error!("{}", ConnectionError::UnknownRequestId { request_id }),
+                },
+                Err(err) => {
+                    error!("{}", err);
+                    match self.remove(&request_id) {
+                        Some(sink) => sink.error(err),
+                        None => error!("{}", ConnectionError::UnknownRequestId { request_id }),
                     }
-                    sink.send_result(response)
                 }
-                _ => error!("{}", ConnectionError::UnknownRequestId { request_id }),
             },
             Some(ResPart::StreamRes(stream_res)) => match stream_res.state {
-                None => {
-                    self.callbacks.write().unwrap().remove(&request_id);
-                    error!(
-                        "{}",
-                        ConnectionError::MissingResponseField {
-                            field: "transaction.res_part.res_part.stream_res.state"
-                        }
-                    )
-                }
+                None => self.fail(
+                    &request_id,
+                    ConnectionError::MissingResponseField { field: "transaction.res_part.res_part.stream_res.state" },
+                ),
                 Some(state) => match state {
                     State::Continue(_) => match self.callbacks.read().unwrap().get(&request_id) {
                         Some(sink) => sink.send_continuable(request_id),
                         None => error!("{}", ConnectionError::UnknownRequestId { request_id: request_id.clone() }),
                     },
                     State::Done(_) => {
-                        self.callbacks.write().unwrap().remove(&request_id);
-                    }
-                    State::Error(error) => {
-                        match self.callbacks.read().unwrap().get(&request_id) {
-                            Some(sink) => {
-                                sink.send_result(Ok(TransactionResponse::Query(QueryResponse::from_proto(error))));
-                            }
-                            _ => error!("{}", ConnectionError::UnknownRequestId { request_id: request_id.clone() }),
+                        if let Some(sink) = self.remove(&request_id) {
+                            sink.finish_stream();
                         }
-                        self.callbacks.write().unwrap().remove(&request_id);
                     }
+                    State::Error(error) => match self.remove(&request_id) {
+                        Some(sink) => sink.finish(Ok(TransactionResponse::Query(QueryResponse::from_proto(error)))),
+                        None => error!("{}", ConnectionError::UnknownRequestId { request_id }),
+                    },
                 },
             },
             None => {
-                self.callbacks.write().unwrap().remove(&request_id);
-                error!("{}", ConnectionError::MissingResponseField { field: "transaction.res_part.res_part" })
+                self.fail(&request_id, ConnectionError::MissingResponseField { field: "transaction.res_part.res_part" })
             }
         }
     }

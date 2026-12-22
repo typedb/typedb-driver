@@ -229,8 +229,10 @@ def step_impl(context: Context, count: int, may_error: MayError):
             for answer in context.unwrapped_concurrent_answers
         ]
 
+        # Without an error message, the expected failure is running out of rows
+        exception = TypeDBDriverException if may_error.message else StopIteration
         for future in futures:
-            may_error.check(future.result, exception=StopIteration)
+            may_error.check(future.result, exception=exception)
 
 
 @step("answer column names are")
