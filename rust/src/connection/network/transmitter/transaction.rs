@@ -241,7 +241,7 @@ impl TransactionTransmitter {
     }
 
     fn error(&self) -> Error {
-        closed_error(&self.error, Some(&self.background_runtime))
+        closed_error(&self.error, self.background_runtime.is_open())
     }
 
     async fn start_workers(
@@ -340,11 +340,11 @@ impl TransactionTransmitter {
     }
 }
 
-fn closed_error(error: &RwLock<Option<Error>>, background_runtime: Option<&BackgroundRuntime>) -> Error {
+fn closed_error(error: &RwLock<Option<Error>>, is_runtime_open: bool) -> Error {
     if let Some(err) = error.read().unwrap().as_ref() {
         return err.clone();
     }
-    if background_runtime.is_some_and(BackgroundRuntime::is_open) {
+    if is_runtime_open {
         debug!("Transaction is closed with no message.");
         ConnectionError::TransactionIsClosed.into()
     } else {
@@ -386,7 +386,8 @@ impl TransactionResponseStream {
 
     fn interrupt(&mut self) -> Error {
         self.is_finished = true;
-        closed_error(&self.error, self.background_runtime.upgrade().as_deref())
+        let is_runtime_open = self.background_runtime.upgrade().is_some_and(|runtime| runtime.is_open());
+        closed_error(&self.error, is_runtime_open)
     }
 }
 
@@ -499,27 +500,18 @@ impl ResponseCollector {
         let request_id = res_part.req_id.clone().into();
 
         match res_part.res_part {
-            Some(ResPart::QueryRes(query_res)) => match self.callbacks.read().unwrap().get(&request_id) {
-                Some(sink) => {
-                    let response = TransactionResponse::try_from_proto(query_res);
-                    if let Err(err) = &response {
-                        self.callbacks.write().unwrap().remove(&request_id);
-                        error!("{}", err);
-                    }
-                    sink.send_result(response)
-                }
-                _ => error!("{}", ConnectionError::UnknownRequestId { request_id }),
+            Some(ResPart::QueryRes(query_res)) => match TransactionResponse::try_from_proto(query_res) {
+                Ok(response) => match self.callbacks.read().unwrap().get(&request_id) {
+                    Some(sink) => sink.send_result(Ok(response)),
+                    None => error!("{}", ConnectionError::UnknownRequestId { request_id }),
+                },
+                Err(err) => self.fail(request_id, err),
             },
             Some(ResPart::StreamRes(stream_res)) => match stream_res.state {
-                None => {
-                    self.callbacks.write().unwrap().remove(&request_id);
-                    error!(
-                        "{}",
-                        ConnectionError::MissingResponseField {
-                            field: "transaction.res_part.res_part.stream_res.state"
-                        }
-                    )
-                }
+                None => self.fail(
+                    request_id,
+                    ConnectionError::MissingResponseField { field: "transaction.res_part.res_part.stream_res.state" },
+                ),
                 Some(state) => match state {
                     State::Continue(_) => match self.callbacks.read().unwrap().get(&request_id) {
                         Some(sink) => sink.send_continuable(request_id),
@@ -537,9 +529,16 @@ impl ResponseCollector {
                 },
             },
             None => {
-                self.callbacks.write().unwrap().remove(&request_id);
-                error!("{}", ConnectionError::MissingResponseField { field: "transaction.res_part.res_part" })
+                self.fail(request_id, ConnectionError::MissingResponseField { field: "transaction.res_part.res_part" })
             }
+        }
+    }
+
+    fn fail(&self, request_id: RequestID, error: impl Into<Error>) {
+        let error = error.into();
+        error!("{error}");
+        if let Some(sink) = self.callbacks.write().unwrap().remove(&request_id) {
+            sink.error(error);
         }
     }
 
