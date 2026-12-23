@@ -53,7 +53,8 @@ impl<T: Debug> ResponseSink<T> {
             Self::BlockingOneShot(sink) => sink.send(response).map_err(Error::from),
             Self::Streamed(_) => {
                 self.send_result(response);
-                return self.finish_stream();
+                self.finish_stream();
+                return;
             }
         };
         match result {

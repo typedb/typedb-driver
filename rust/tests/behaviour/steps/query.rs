@@ -365,11 +365,12 @@ pub async fn concurrently_process_rows_from_answers(context: &mut Context, count
     let jobs = streams.iter_mut().map(|stream| async {
         for _ in 0..count {
             match stream.next().await {
-                Some(row) => row.map(|_| ())?,
+                Some(Ok(_)) => (),
+                Some(Err(err)) => return Err(err),
                 None => return Ok(false),
             }
         }
-        TypeDBResult::Ok(true)
+        Ok(true)
     });
 
     for result in join_all(jobs).await {
