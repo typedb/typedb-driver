@@ -360,32 +360,32 @@ pub async fn answer_size_is(context: &mut Context, size: usize) {
 #[apply(generic_step)]
 #[step(expr = "concurrently process {int} row(s) from answers{may_error}")]
 pub async fn concurrently_process_rows_from_answers(context: &mut Context, count: usize, may_error: params::MayError) {
-    let expects_error = may_error.expects_error();
     let streams = context.get_concurrent_rows_streams().await;
 
-    let mut jobs = Vec::new();
-
-    for stream in streams.iter_mut() {
-        let job = async {
-            let mut failed = false;
-            let mut rows = Vec::new();
-
-            for _ in 0..count {
-                if let Some(row) = stream.next().await {
-                    rows.push(row.unwrap());
-                } else {
-                    failed = true;
-                    break;
-                }
+    let jobs = streams.iter_mut().map(|stream| async {
+        for _ in 0..count {
+            match stream.next().await {
+                Some(Ok(_)) => (),
+                Some(Err(err)) => return Err(err),
+                None => return Ok(false),
             }
+        }
+        Ok(true)
+    });
 
-            assert_eq!(expects_error, failed, "Expected to fail? {expects_error}, but did it? {failed}");
-        };
-
-        jobs.push(job);
+    for result in join_all(jobs).await {
+        match &may_error {
+            params::MayError::True(Some(_)) => {
+                may_error.check(result);
+            }
+            // Without an error message, the expected failure is running out of rows
+            _ => {
+                let failed = !result.unwrap();
+                let expects_error = may_error.expects_error();
+                assert_eq!(expects_error, failed, "Expected to fail? {expects_error}, but did it? {failed}");
+            }
+        }
     }
-
-    join_all(jobs).await;
 }
 
 #[apply(generic_step)]

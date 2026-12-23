@@ -96,7 +96,7 @@ def after_all(_: Context):
 
 
 def _clear_answers(context: Context):
-    context.answers = None
+    context.answer = None
     context.unwrapped_answer = None
     context.collected_answer = None
 

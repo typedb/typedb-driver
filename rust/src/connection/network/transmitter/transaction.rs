@@ -19,17 +19,18 @@
 
 use std::{
     collections::HashMap,
-    sync::{Arc, RwLock},
+    sync::{Arc, RwLock, Weak},
     thread::sleep,
     time::Duration,
 };
 #[cfg(not(feature = "sync"))]
-use std::{future::Future, pin::Pin};
+use std::{
+    pin::Pin,
+    task::{Context, Poll, ready},
+};
 
 use crossbeam::{atomic::AtomicCell, channel::Sender};
 use futures::StreamExt;
-#[cfg(not(feature = "sync"))]
-use futures::TryStreamExt;
 use prost::Message;
 #[cfg(not(feature = "sync"))]
 use tokio::sync::oneshot::channel as oneshot;
@@ -106,7 +107,7 @@ impl TransactionTransmitter {
     }
 
     pub(in crate::connection) fn is_open(&self) -> bool {
-        self.is_open.load()
+        self.is_open.load() && self.background_runtime.is_open()
     }
 
     pub(in crate::connection) fn shutdown_sink(&self) -> &UnboundedSender<()> {
@@ -230,55 +231,17 @@ impl TransactionTransmitter {
         self.request_sink
             .send((req, Some(ResponseSink::Streamed(res_part_sink))))
             .map_err(|_| ConnectionError::TransactionIsClosed)?;
-        let movable_sink = self.request_sink.clone();
-        Ok(NetworkStream::new(recv).filter_map(move |response| {
-            let moveable_sink = movable_sink.clone();
-            Self::process_response(response, moveable_sink)
-        }))
-    }
-
-    #[cfg(not(feature = "sync"))]
-    fn process_response(
-        response: StreamResponse<TransactionResponse>,
-        sink: UnboundedSender<(TransactionRequest, Option<ResponseSink<TransactionResponse>>)>,
-    ) -> Pin<Box<impl Future<Output = Option<Result<TransactionResponse>>>>> {
-        Box::pin(async move {
-            match response {
-                StreamResponse::Result(result) => Some(result),
-                StreamResponse::Continue(request_id) => {
-                    match sink.send((TransactionRequest::Stream { request_id }, None)) {
-                        Ok(_) => None,
-                        Err(_) => Some(Err(ConnectionError::TransactionIsClosed.into())),
-                    }
-                }
-            }
+        Ok(TransactionResponseStream {
+            responses: NetworkStream::new(recv),
+            request_sink: self.request_sink.clone(),
+            error: self.error.clone(),
+            background_runtime: Arc::downgrade(&self.background_runtime),
+            is_finished: false,
         })
     }
 
-    #[cfg(feature = "sync")]
-    pub(super) fn process_response(
-        response: StreamResponse<TransactionResponse>,
-        sink: UnboundedSender<(TransactionRequest, Option<ResponseSink<TransactionResponse>>)>,
-    ) -> Option<Result<TransactionResponse>> {
-        match response {
-            StreamResponse::Result(result) => Some(result),
-            StreamResponse::Continue(request_id) => {
-                match sink.send((TransactionRequest::Stream { request_id }, None)) {
-                    Ok(_) => None,
-                    Err(_) => Some(Err(ConnectionError::TransactionIsClosed.into())),
-                }
-            }
-        }
-    }
-
     fn error(&self) -> Error {
-        match self.error.read().unwrap().as_ref() {
-            Some(err) => err.clone(),
-            None => {
-                debug!("Transaction is closed with no message.");
-                ConnectionError::TransactionIsClosed.into()
-            }
-        }
+        closed_error(&self.error, self.background_runtime.is_open())
     }
 
     async fn start_workers(
@@ -377,6 +340,88 @@ impl TransactionTransmitter {
     }
 }
 
+fn closed_error(error: &RwLock<Option<Error>>, is_runtime_open: bool) -> Error {
+    if let Some(err) = error.read().unwrap().as_ref() {
+        return err.clone();
+    }
+    if is_runtime_open {
+        debug!("Transaction is closed with no message.");
+        ConnectionError::TransactionIsClosed.into()
+    } else {
+        ConnectionError::ServerConnectionIsClosed.into()
+    }
+}
+
+struct TransactionResponseStream {
+    responses: NetworkStream<StreamResponse<TransactionResponse>>,
+    request_sink: UnboundedSender<(TransactionRequest, Option<ResponseSink<TransactionResponse>>)>,
+    error: Arc<RwLock<Option<Error>>>,
+    background_runtime: Weak<BackgroundRuntime>,
+    is_finished: bool,
+}
+
+impl TransactionResponseStream {
+    fn process_response(
+        &mut self,
+        response: Option<StreamResponse<TransactionResponse>>,
+    ) -> Option<Result<TransactionResponse>> {
+        match response {
+            Some(StreamResponse::Result(result)) => {
+                self.is_finished = result.is_err();
+                Some(result)
+            }
+            Some(StreamResponse::Continue(request_id)) => {
+                match self.request_sink.send((TransactionRequest::Stream { request_id }, None)) {
+                    Ok(_) => None,
+                    Err(_) => Some(Err(self.interrupt())),
+                }
+            }
+            Some(StreamResponse::Done) => {
+                self.is_finished = true;
+                None
+            }
+            None => Some(Err(self.interrupt())),
+        }
+    }
+
+    fn interrupt(&mut self) -> Error {
+        self.is_finished = true;
+        let is_runtime_open = self.background_runtime.upgrade().is_some_and(|runtime| runtime.is_open());
+        closed_error(&self.error, is_runtime_open)
+    }
+}
+
+#[cfg(feature = "sync")]
+impl Iterator for TransactionResponseStream {
+    type Item = Result<TransactionResponse>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        while !self.is_finished {
+            let response = self.responses.next();
+            if let Some(result) = self.process_response(response) {
+                return Some(result);
+            }
+        }
+        None
+    }
+}
+
+#[cfg(not(feature = "sync"))]
+impl Stream for TransactionResponseStream {
+    type Item = Result<TransactionResponse>;
+
+    fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        let this = self.get_mut();
+        while !this.is_finished {
+            let response = ready!(this.responses.poll_next_unpin(cx));
+            if let Some(result) = this.process_response(response) {
+                return Poll::Ready(Some(result));
+            }
+        }
+        Poll::Ready(None)
+    }
+}
+
 #[derive(Default)]
 struct TransactionRequestBuffer {
     reqs: Vec<transaction::Req>,
@@ -455,50 +500,45 @@ impl ResponseCollector {
         let request_id = res_part.req_id.clone().into();
 
         match res_part.res_part {
-            Some(ResPart::QueryRes(query_res)) => match self.callbacks.read().unwrap().get(&request_id) {
-                Some(sink) => {
-                    let response = TransactionResponse::try_from_proto(query_res);
-                    if let Err(err) = &response {
-                        self.callbacks.write().unwrap().remove(&request_id);
-                        error!("{}", err);
-                    }
-                    sink.send_result(response)
-                }
-                _ => error!("{}", ConnectionError::UnknownRequestId { request_id }),
+            Some(ResPart::QueryRes(query_res)) => match TransactionResponse::try_from_proto(query_res) {
+                Ok(response) => match self.callbacks.read().unwrap().get(&request_id) {
+                    Some(sink) => sink.send_result(Ok(response)),
+                    None => error!("{}", ConnectionError::UnknownRequestId { request_id }),
+                },
+                Err(err) => self.fail(request_id, err),
             },
             Some(ResPart::StreamRes(stream_res)) => match stream_res.state {
-                None => {
-                    self.callbacks.write().unwrap().remove(&request_id);
-                    error!(
-                        "{}",
-                        ConnectionError::MissingResponseField {
-                            field: "transaction.res_part.res_part.stream_res.state"
-                        }
-                    )
-                }
+                None => self.fail(
+                    request_id,
+                    ConnectionError::MissingResponseField { field: "transaction.res_part.res_part.stream_res.state" },
+                ),
                 Some(state) => match state {
                     State::Continue(_) => match self.callbacks.read().unwrap().get(&request_id) {
                         Some(sink) => sink.send_continuable(request_id),
                         None => error!("{}", ConnectionError::UnknownRequestId { request_id: request_id.clone() }),
                     },
                     State::Done(_) => {
-                        self.callbacks.write().unwrap().remove(&request_id);
-                    }
-                    State::Error(error) => {
-                        match self.callbacks.read().unwrap().get(&request_id) {
-                            Some(sink) => {
-                                sink.send_result(Ok(TransactionResponse::Query(QueryResponse::from_proto(error))));
-                            }
-                            _ => error!("{}", ConnectionError::UnknownRequestId { request_id: request_id.clone() }),
+                        if let Some(sink) = self.callbacks.write().unwrap().remove(&request_id) {
+                            sink.finish_stream();
                         }
-                        self.callbacks.write().unwrap().remove(&request_id);
                     }
+                    State::Error(error) => match self.callbacks.write().unwrap().remove(&request_id) {
+                        Some(sink) => sink.finish(Ok(TransactionResponse::Query(QueryResponse::from_proto(error)))),
+                        None => error!("{}", ConnectionError::UnknownRequestId { request_id }),
+                    },
                 },
             },
             None => {
-                self.callbacks.write().unwrap().remove(&request_id);
-                error!("{}", ConnectionError::MissingResponseField { field: "transaction.res_part.res_part" })
+                self.fail(request_id, ConnectionError::MissingResponseField { field: "transaction.res_part.res_part" })
             }
+        }
+    }
+
+    fn fail(&self, request_id: RequestID, error: impl Into<Error>) {
+        let error = error.into();
+        error!("{error}");
+        if let Some(sink) = self.callbacks.write().unwrap().remove(&request_id) {
+            sink.error(error);
         }
     }
 

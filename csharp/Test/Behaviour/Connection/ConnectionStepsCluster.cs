@@ -51,11 +51,8 @@ namespace TypeDB.Driver.Test.Behaviour
             }
 
             _queryOptions = null;
-            _queryAnswer = null;
-            _collectedRows = null;
-            _collectedDocuments = null;
-            _concurrentAnswers = null;
-            _concurrentRowStreams = null;
+            ClearAnswers();
+            ClearConcurrentAnswers();
         }
 
         protected override void InitializeDriverOptions()

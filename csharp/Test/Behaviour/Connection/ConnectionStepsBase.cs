@@ -134,7 +134,6 @@ namespace TypeDB.Driver.Test.Behaviour
 
         public virtual void ConnectionCloses()
         {
-            CleanupTransactions();
             Driver?.Close();
             Driver = null;
         }

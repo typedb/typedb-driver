@@ -217,7 +217,6 @@ public abstract class ConnectionStepsBase {
     abstract void connection_opens_with_username_password(String username, String password, Parameters.MayError mayError);
 
     void connection_closes() {
-        cleanupTransactions();
         driver.close();
     }
 

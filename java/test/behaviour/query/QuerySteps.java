@@ -44,8 +44,10 @@ import com.typedb.driver.api.concept.type.Type;
 import com.typedb.driver.api.concept.value.Value;
 import com.typedb.driver.common.Duration;
 import com.typedb.driver.common.Promise;
+import com.typedb.driver.common.exception.TypeDBDriverException;
 import com.typedb.driver.test.behaviour.config.Parameters;
 import com.typedb.driver.test.behaviour.util.FunctorEncoder;
+import io.cucumber.java.After;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -102,13 +104,18 @@ public class QuerySteps {
 
     private void clearAnswers() {
         queryAnswer = null;
-        if (queryAnswersParallel != null) {
-            CompletableFuture.allOf(queryAnswersParallel.toArray(CompletableFuture[]::new)).join();
-            queryAnswersParallel = null;
-        }
-
         collectedRows = null;
         collectedDocuments = null;
+    }
+
+    private void clearConcurrentAnswers() {
+        queryAnswersParallel = null;
+    }
+
+    @After
+    public void after() {
+        clearAnswers();
+        clearConcurrentAnswers();
     }
 
     private void collectAnswerIfNeeded() {
@@ -910,7 +917,7 @@ public class QuerySteps {
     @Given("concurrently get answers of typeql read query {integer} times")
     @Given("concurrently get answers of typeql schema query {integer} times")
     public void concurrently_get_answers_of_typeql_query_count_times(int count, String query) {
-        clearAnswers();
+        clearConcurrentAnswers();
         queryAnswersParallel = new ArrayList<>();
 
         for (int i = 0; i < count; i++) {
@@ -1000,24 +1007,21 @@ public class QuerySteps {
 
     @Given("concurrently process {integer} row(s) from answers{may_error}")
     public void concurrently_process_count_rows_from_answers(int count, Parameters.MayError mayError) {
-        queryAnswersParallel = new ArrayList<>();
-
-        List<CompletableFuture<Object>> jobs = queryAnswersParallel.stream()
-                .map(futureAnswer -> futureAnswer.thenComposeAsync(answer -> {
+        List<CompletableFuture<Void>> jobs = queryAnswersParallel.stream()
+                .map(futureAnswer -> futureAnswer.thenAcceptAsync(answer -> {
                     ConceptRowIterator iterator = answer.asConceptRows();
-                    List<ConceptRow> rows = new ArrayList<>();
-
-                    for (int i = 0; i < count; i++) {
+                    mayError.check(() -> {
                         try {
-                            rows.add(iterator.next());
-                        } catch (NoSuchElementException e) {
-                            mayError.check(() -> {
-                                throw e;
-                            });
+                            for (int i = 0; i < count; i++) {
+                                if (!iterator.hasNext()) throw new NoSuchElementException();
+                                iterator.next();
+                            }
+                        } catch (TypeDBDriverException e) {
+                            // Without an error message, the expected failure is running out of rows
+                            if (!mayError.hasMessage()) throw new AssertionError(e);
+                            throw e;
                         }
-                    }
-
-                    return null;
+                    });
                 }, threadPool))
                 .collect(Collectors.toList());
 

@@ -42,6 +42,7 @@ pub(super) enum ResponseSink<T> {
 pub(super) enum StreamResponse<T> {
     Result(Result<T>),
     Continue(RequestID),
+    Done,
 }
 
 impl<T: Debug> ResponseSink<T> {
@@ -50,7 +51,11 @@ impl<T: Debug> ResponseSink<T> {
             #[cfg(not(feature = "sync"))]
             Self::AsyncOneShot(sink) => sink.send(response).map_err(|_| InternalError::SendError.into()),
             Self::BlockingOneShot(sink) => sink.send(response).map_err(Error::from),
-            Self::Streamed(sink) => sink.send(StreamResponse::Result(response)).map_err(Error::from),
+            Self::Streamed(_) => {
+                self.send_result(response);
+                self.finish_stream();
+                return;
+            }
         };
         match result {
             Err(Error::Internal(err @ InternalError::SendError)) => debug!("ResponseSink::finish - {err}"),
@@ -80,6 +85,18 @@ impl<T: Debug> ResponseSink<T> {
             Err(Error::Internal(err @ InternalError::SendError)) => {
                 debug!("ResponseSink::send_continuable - {err}")
             }
+            Err(err) => error!("{err}"),
+            Ok(()) => (),
+        }
+    }
+
+    pub(super) fn finish_stream(self) {
+        let result = match self {
+            Self::Streamed(sink) => sink.send(StreamResponse::Done).map_err(Error::from),
+            _ => unreachable!("attempted to stream over a one-shot callback"),
+        };
+        match result {
+            Err(Error::Internal(err @ InternalError::SendError)) => debug!("ResponseSink::finish_stream - {err}"),
             Err(err) => error!("{err}"),
             Ok(()) => (),
         }

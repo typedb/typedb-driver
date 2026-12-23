@@ -1149,7 +1149,6 @@ namespace TypeDB.Driver.Test.Behaviour
         public void ConcurrentlyGetAnswersOfTypeqlQuery(int count, DocString query)
         {
             ClearConcurrentAnswers();
-            ClearAnswers();
 
             var tasks = new Task<IQueryAnswer>[count];
             for (int i = 0; i < count; i++)
@@ -1202,6 +1201,26 @@ namespace TypeDB.Driver.Test.Behaviour
                 }
                 Assert.True(exhausted,
                     "Expected row processing to fail (stream exhausted), but it succeeded");
+            }
+        }
+
+        [Then(@"concurrently process (\d+) rows? from answers; fails with a message containing: ""(.*)""")]
+        [Given(@"concurrently process (\d+) rows? from answers; fails with a message containing: ""(.*)""")]
+        public void ConcurrentlyProcessRowsFromAnswersFailsWithMessage(int count, string expectedMessage)
+        {
+            EnsureConcurrentRowStreams();
+
+            foreach (var stream in _concurrentRowStreams!)
+            {
+                var exception = Assert.ThrowsAny<Exception>(() =>
+                {
+                    for (int i = 0; i < count; i++)
+                    {
+                        Assert.True(stream.MoveNext(),
+                            "Expected row processing to fail with an error, but stream was exhausted");
+                    }
+                });
+                Assert.Contains(expectedMessage, exception.Message);
             }
         }
 
