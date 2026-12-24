@@ -52,7 +52,7 @@ bazel_dep(name = "typedb_bazel_distribution", version = "0.0.0")
 git_override(
     module_name = "typedb_bazel_distribution",
     remote = "https://github.com/typedb/bazel-distribution",
-    commit = "890d556f60f6ae496fcfc1b7be4bc8c2b7a47082",
+    commit = "fc408ecc207030e3b39f69d684f09ad105a77ad3",
 )
 
 bazel_dep(name = "typedb_dependencies", version = "0.0.0")
@@ -122,6 +122,7 @@ rust.toolchain(
     versions = ["1.93.0"],
     extra_target_triples = [
         "aarch64-apple-darwin",
+        "aarch64-pc-windows-msvc",
         "aarch64-unknown-linux-gnu",
         "x86_64-apple-darwin",
         "x86_64-pc-windows-msvc",
@@ -254,7 +255,7 @@ native_artifact_files.artifact(
     name = "typedb_artifact",
     group_name = "typedb-all-{platform}",
     artifact_name = "typedb-all-{platform}-{version}.{ext}",
-    tag = "3.15.0-rc1",
+    commit = "0ce8250f660c37d121549f47474a7d45f8375270",
 )
 native_artifact_files.artifact(
     name = "typedb_cluster_artifact",
@@ -271,6 +272,7 @@ use_repo(
     "typedb_artifact_mac-x86_64",
     "typedb_artifact_mac-arm64",
     "typedb_artifact_windows-x86_64",
+    "typedb_artifact_windows-arm64",
 )
 
 use_repo(

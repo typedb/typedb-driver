@@ -21,6 +21,15 @@ load("@typedb_dependencies//builder/swig:python.bzl", "swig_python", "py_native_
 load("@typedb_dependencies//distribution:deployment.bzl", "deployment")
 
 
+_WHEEL_PLATFORM_TAGS = {
+    "linux-arm64": "manylinux_2_17_aarch64",
+    "linux-x86_64": "manylinux_2_17_x86_64",
+    "mac-arm64": "macosx_11_0_arm64",
+    "mac-x86_64": "macosx_11_0_x86_64",
+    "windows-arm64": "win_arm64",
+    "windows-x86_64": "win_amd64",
+}
+
 def native_driver_versioned(python_versions):
     for version in python_versions:
         swig_python(
@@ -33,6 +42,7 @@ def native_driver_versioned(python_versions):
             enable_cxx = True,
             python_headers = version["python_headers"],
             libpython = version["libpython"],
+            target_compatible_with = _compatible_with(version["platforms"]),
             visibility = ["//visibility:public"]
         )
 
@@ -94,10 +104,15 @@ def native_driver_versioned(python_versions):
             release = deployment['pypi']['release'],
             suffix = version["suffix"],
             distribution_tag = select({
-                "@typedb_bazel_distribution//platform:is_mac_arm64": python_abi_tag + "-macosx_11_0_arm64",
-                "@typedb_bazel_distribution//platform:is_mac_x86_64": python_abi_tag + "-macosx_11_0_x86_64",
-                "@typedb_bazel_distribution//platform:is_linux_arm64": python_abi_tag + "-manylinux_2_17_aarch64",
-                "@typedb_bazel_distribution//platform:is_linux_x86_64": python_abi_tag + "-manylinux_2_17_x86_64",
-                "@typedb_bazel_distribution//platform:is_windows": python_abi_tag + "-win_amd64",
+                _platform_setting(platform): python_abi_tag + "-" + tag
+                for platform, tag in _WHEEL_PLATFORM_TAGS.items()
             }),
         )
+
+def _compatible_with(platforms):
+    conditions = {_platform_setting(platform): [] for platform in platforms}
+    conditions["//conditions:default"] = ["@platforms//:incompatible"]
+    return select(conditions)
+
+def _platform_setting(platform):
+    return "@typedb_bazel_distribution//platform:is_" + platform.replace("-", "_")

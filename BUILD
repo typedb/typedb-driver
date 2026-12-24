@@ -34,8 +34,9 @@ checkstyle_test(
     include = glob(
         [
             "*",
-            ".circleci/**/*",
-            ".factory/*",
+            ".github/actions/*/*",
+            ".github/windows/**/*",
+            ".github/workflows/*",
             "tools/*",
         ],
         allow_empty = True,
@@ -46,7 +47,7 @@ checkstyle_test(
             ".bazelversion",
             ".bazel-remote-cache.rc",
             ".bazel-cache-credential.json",
-            ".circleci/windows/git.patch",
+            ".github/windows/git.patch",
             "LICENSE",
             "VERSION",
             "docs/**/*",
@@ -87,6 +88,5 @@ filegroup(
         "@typedb_dependencies//tool/ide:rust_sync",
         "@typedb_dependencies//tool/sonarcloud:code-analysis",
         "@typedb_dependencies//tool/unuseddeps:unused-deps",
-        "@typedb_dependencies//tool/sync:dependencies",
     ],
 )

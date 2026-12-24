@@ -24,7 +24,13 @@ import assert from "assert";
 import { Database, isApiErrorResponse } from "../../../dist/index.cjs";
 
 async function createDatabase(database: string, mayError: MayError) {
-    await driver.createDatabase(database).then(checkMayError(mayError));
+    await driver.createDatabase(database)
+        // a name like "." is a dot segment in the URL path and never reaches the database endpoint
+        .catch(e => {
+            if (e instanceof Response) return { err: { code: "", message: `HTTP ${e.status}` }, status: e.status };
+            throw e;
+        })
+        .then(checkMayError(mayError));
 }
 Given('(in background, )connection create database: {word}{may_error}', createDatabase);
 Given(`(in background, )connection create database: {word}${EXPECT_ERROR_CONTAINING}`, createDatabase);
@@ -34,6 +40,16 @@ async function createDatabaseWithEmptyName(mayError: MayError) {
 }
 Then('connection create database with empty name{may_error}', createDatabaseWithEmptyName);
 Then(`connection create database with empty name${EXPECT_ERROR_CONTAINING}`, createDatabaseWithEmptyName);
+
+function databaseNames(databases: DataTable) {
+    return databases.raw().map(row => row[0]);
+}
+Given('connection create databases:', async (databases: DataTable) => {
+    for (const name of databaseNames(databases)) await driver.createDatabase(name).then(assertNotError);
+});
+Given('connection create databases in parallel:', async (databases: DataTable) => {
+    await Promise.all(databaseNames(databases).map(name => driver.createDatabase(name).then(assertNotError)));
+});
 
 async function deleteDatabase(database: string, mayError: MayError) {
     await driver.deleteDatabase(database)
@@ -52,6 +68,13 @@ async function deleteDatabase(database: string, mayError: MayError) {
 }
 Given('(in background, )connection delete database: {word}{may_error}', deleteDatabase);
 Given(`(in background, )connection delete database: {word}${EXPECT_ERROR_CONTAINING}`, deleteDatabase);
+
+Given('connection delete databases:', async (databases: DataTable) => {
+    for (const name of databaseNames(databases)) await driver.deleteDatabase(name).then(assertNotError);
+});
+Given('connection delete databases in parallel:', async (databases: DataTable) => {
+    await Promise.all(databaseNames(databases).map(name => driver.deleteDatabase(name).then(assertNotError)));
+});
 
 Given('connection has {int} database(s)', async (count: number) => {
     const databases = await driver.getDatabases().then(assertNotError);
